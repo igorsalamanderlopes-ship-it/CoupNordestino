@@ -10,7 +10,7 @@ const BLQ = { rei: 'Ajuda', vaqueiro: 'nada', lampiao: 'Roubo', poeta: 'Roubo', 
 const funcao = p => `<span class="fun"><em>${PAPEIS[p].titulo}</em>${FUN[p].map(f => `<span><b>${f[0]}:</b> ${f[1]}</span>`).join('')}<span><b>Bloqueia:</b> ${BLQ[p]}</span></span>`;
 const info = p => `<button class="ii" type="button" data-ver="${p}" aria-label="Regra da carta ${PAPEIS[p].nome}">i</button>`;
 const av = a => 'avatar-' + (AV[a] ? a : 'sanfoneiro') + '.webp';
-const carta = p => 'carta-' + (PAPEIS[p] ? p : 'verso') + '.webp?v=8';
+const carta = p => Cartas.url(p);
 const moeda = '<img class="moeda" src="moeda.svg" alt="moedas">';
 const perfil = guarda.get('cdb-perfil') || { nome: '', av: Object.keys(AV)[Motor.sorteio(10)] };
 if (!AV[perfil.av]) perfil.av = Object.keys(AV)[Motor.sorteio(10)];
@@ -26,7 +26,7 @@ const codUrl = () => { const m = /sala=([A-Za-z0-9]{4,8})/.exec(location.hash); 
 function aviso(m) { const a = $('#aviso'); a.textContent = m; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 3400); }
 
 /* ================= entrada ================= */
-const MODOS = { basico: ['Básico', '2 a 6 jogadores, 5 aliados. Ideal para aprender.'], completo: ['Completo', '2 a 10 jogadores, com as expansões: cordões, cofre e Espião.'] };
+const MODOS = { basico: ['Básico', '2 a 6 jogadores, 5 aliados. Ideal para aprender.'], completo: ['Completo', '2 a 10 jogadores, com as expansões: cordões, cofre e ' + PAPEIS.mascarado.nome + '.'] };
 const modosHtml = (m, trava) => `<fieldset class="modos" ${trava ? 'disabled' : ''}><legend>Tipo de jogo</legend>${Object.keys(MODOS).map(k => `<label><input type="radio" name="modo" value="${k}" ${m === k ? 'checked' : ''}><span><b>${MODOS[k][0]}</b><small>${MODOS[k][1]}</small></span></label>`).join('')}</fieldset>`;
 function telaInicio(msg) {
   Musica.pede(null);
@@ -155,7 +155,7 @@ function telaSala() {
   <section class="papel"><h2>Na mesa <small>${e.jog.length} de ${o.modo === 'basico' ? 6 : 10}</small></h2>${listaJog()}<p class="dica">${quemAbre()}</p>
    ${d ? `<div class="linha bots"><span>Incluir bot</span>${Object.keys(Bots.NIVEIS).map(k => `<button class="bt" data-bot="${k}">${Bots.NIVEIS[k].nome}</button>`).join('')}</div>
    <button class="bt forte" data-a="comecar" ${e.jog.length < 2 ? 'disabled' : ''}>Começar partida</button>${e.jog.length < 2 ? '<p class="dica">Convide alguém ou inclua um bot para começar.</p>' : ''}` : '<p class="dica">O anfitrião começa a partida quando todos estiverem prontos.</p>'}</section>
-  <section class="papel"><h2>Regras da mesa</h2>${modosHtml(o.modo, !d)}${o.modo === 'basico' ? '' : chave('reforma', 'Cordões (facções)', 'Azul contra Encarnado, com cofre e troca de lado') + chave('mascarado', 'Espião no lugar do Senhorio', 'Pode espiar a carta de um adversário')}${chave('conversa', 'Bots conversam', 'Eles comentam as jogadas e respondem no chat')}
+  <section class="papel"><h2>Regras da mesa</h2>${modosHtml(o.modo, !d)}${o.modo === 'basico' ? '' : chave('reforma', 'Cordões (facções)', 'Azul contra Encarnado, com cofre e troca de lado') + chave('mascarado', PAPEIS.mascarado.nome + ' no lugar d' + Textos.oa('poeta'), 'Pode espiar a carta de um adversário')}${chave('conversa', 'Bots conversam', 'Eles comentam as jogadas e respondem no chat')}
    <label class="op"><span><b>Tempo por decisão</b><small>Ao acabar, o jogo decide sozinho</small></span><select data-op="tempo" ${d ? '' : 'disabled'}>${[[20, '20 s'], [40, '40 s'], [90, '90 s'], [0, 'Sem limite']].map(x => `<option value="${x[0]}" ${o.tempo === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
    ${d ? `<button class="bt leve" data-a="ia">Fala dos bots com IA: ${sala.ia ? 'ligada' : 'desligada'}</button>` : ''}</section>
   <section class="papel conversa"><h2>Conversa</h2>${chatHtml()}</section></main>`;
@@ -228,7 +228,7 @@ function situacao(g) {
   if (g.fase === 'acao') return g.vez === e.eu ? 'Sua vez' : `Vez de ${N(g.vez)}`;
   const ac = ACOES[p.ac].nome + (p.alvo ? ' em ' + N(p.alvo) : '');
   switch (g.fase) {
-    case 'duvida': return p.papel === 'semrei' ? `${N(p.ator)} diz não ter o Conde: ${ac}` : `${N(p.ator)} diz ter ${pa(p.papel)}: ${ac}`;
+    case 'duvida': return p.papel === 'semrei' ? `${N(p.ator)} diz ${pa('semrei')}: ${ac}` : `${N(p.ator)} diz ter ${pa(p.papel)}: ${ac}`;
     case 'bloqueio': return `${N(p.ator)}: ${ac}. Alguém bloqueia?`;
     case 'duvidaBloq': return `${N(p.bloq.j)} bloqueia com ${pa(p.bloq.p)}`;
     case 'perde': return `${N(p.perde.j)} vai perder um aliado`;
@@ -351,11 +351,11 @@ window.addEventListener('hashchange', () => { if (!sala) telaInicio(); });
 setInterval(() => { if (sala && e && e.jogo) $$('.bal').forEach(q => { if (!q.t) q.t = setTimeout(() => q.remove(), 6500); }); }, 500);
 
 /* recarregou a página: volta direto para o lugar de antes */
-(function () {
+Cartas.prepara().finally(function () {
   const c = codUrl(), d = Rede.Anfitriao.salva(), hv = guarda.get('cdb-host-vivo'); let dono = null, meu = null;
   try { dono = sessionStorage.getItem('cdb-dono'); meu = c && sessionStorage.getItem('cdb-lugar-' + c); } catch (x) { }
   if (c && d && d.cod === c && (dono === c || !(hv && hv.cod === c && Date.now() - hv.t < 6000))) return retomar();
   if (c && meu && perfil.nome) return entrar(c);
   telaInicio();
-})();
+});
 })();

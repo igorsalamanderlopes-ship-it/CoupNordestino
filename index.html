@@ -9,7 +9,7 @@
 <meta property="og:description" content="Você foi chamado para a mesa. Escolha seu personagem e venha blefar.">
 <meta name="theme-color" content="#0b3f3d">
 <link rel="icon" href="moeda.svg">
-<link rel="stylesheet" href="estilo.css?v=8">
+<link rel="stylesheet" href="estilo.css?v=9">
 </head>
 <body>
 <div id="app"></div>
@@ -17,14 +17,30 @@
 <div id="aviso" role="status"></div>
 <dialog id="janela"></dialog>
 <noscript>Este jogo precisa de JavaScript ligado no navegador.</noscript>
-<script src="mqtt.min.js?v=8"></script>
-<script src="qrcode.js?v=8"></script>
-<script src="config.js?v=8"></script>
-<script src="motor.js?v=8"></script>
-<script src="bots.js?v=8"></script>
-<script src="textos.js?v=8"></script>
-<script src="rede.js?v=8"></script>
-<script src="musica.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script>
+/* ==================== NOMES DAS CARTAS ====================
+   Mude só o que está entre aspas simples. Vale para todas as salas.
+   grande  = título em letra grande na figura
+   pequeno = nome menor embaixo (deixe '' para não ter)
+   artigo  = 'o' ou 'a'                                        */
+window.NOMES = {
+  /* pega 3 moedas        */ rei:       { grande: 'Conde',    pequeno: 'Sebastião', artigo: 'o' },
+  /* toma 2 moedas        */ lampiao:   { grande: 'Capitão',  pequeno: 'Lampião',   artigo: 'o' },
+  /* paga 3, tira aliado  */ vaqueiro:  { grande: 'Matador',  pequeno: 'Raimundo',  artigo: 'o' },
+  /* troca até 2 cartas   */ poeta:     { grande: 'Senhorio', pequeno: 'Severino',  artigo: 'o' },
+  /* só defesa            */ rendeira:  { grande: 'Maria',    pequeno: 'Moça',      artigo: 'a' },
+  /* espia (só Completo)  */ mascarado: { grande: 'Espião',   pequeno: 'Papangu',   artigo: 'o' }
+};
+/* ================== FIM DOS NOMES DAS CARTAS ================== */
+</script>
+<script src="mqtt.min.js?v=9"></script>
+<script src="qrcode.js?v=9"></script>
+<script src="config.js?v=9"></script>
+<script src="motor.js?v=9"></script>
+<script src="bots.js?v=9"></script>
+<script src="textos.js?v=9"></script>
+<script src="rede.js?v=9"></script>
+<script src="musica.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

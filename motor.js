@@ -1,14 +1,17 @@
 /* Motor de regras: puro, sem tela e sem rede. Roda no aparelho do anfitrião. */
 (function (root) {
 'use strict';
-const PAPEIS = {
-  rei: { titulo: 'Conde', nome: 'Conde Sebastião', artigo: 'o' },
-  lampiao: { titulo: 'Capitão', nome: 'Capitão Lampião', artigo: 'o' },
-  vaqueiro: { titulo: 'Matador', nome: 'Matador Raimundo', artigo: 'o' },
-  poeta: { titulo: 'Senhorio', nome: 'Senhorio Severino', artigo: 'o' },
-  mascarado: { titulo: 'Espião', nome: 'Espião Papangu', artigo: 'o' },
-  rendeira: { titulo: 'Maria Moça', nome: 'Maria Moça', artigo: 'a' }
+/* Os nomes são configurados no index.html (window.NOMES). Estes valem só se faltar algum lá. */
+const PADRAO = {
+  rei: ['Conde', 'Sebastião', 'o'], lampiao: ['Capitão', 'Lampião', 'o'], vaqueiro: ['Matador', 'Raimundo', 'o'],
+  poeta: ['Senhorio', 'Severino', 'o'], mascarado: ['Espião', 'Papangu', 'o'], rendeira: ['Maria', 'Moça', 'a']
 };
+const PAPEIS = {};
+Object.keys(PADRAO).forEach(k => {
+  const c = (root.NOMES || {})[k] || {}, limpa = t => String(t).replace(/[<>"&]/g, '').trim();
+  const g = limpa(c.grande || '') || PADRAO[k][0], q = c.pequeno == null ? (c.grande ? '' : PADRAO[k][1]) : limpa(c.pequeno);
+  PAPEIS[k] = { titulo: g, menor: q, nome: q ? g + ' ' + q : g, artigo: c.artigo === 'a' || c.artigo === 'o' ? c.artigo : PADRAO[k][2] };
+});
 /* papel: aliado declarado | bloq: aliados que bloqueiam | todos: qualquer um pode bloquear */
 const ACOES = {
   renda:     { nome: 'Renda',        custo: 0, efeito: 'Pega 1 moeda' },
