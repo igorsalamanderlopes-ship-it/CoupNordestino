@@ -49,7 +49,7 @@ let ctx = null, geral, faixas = {}, atual = null, tm = null, ligado = true, quer
 try { ligado = localStorage.getItem('cdb-som') !== '0'; } catch (e) { }
 function monta() {
   if (ctx) return; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  ctx = new AC(); geral = ctx.createGain(); geral.gain.value = .5;
+  ctx = new AC(); geral = ctx.createGain(); geral.gain.value = baixo ? .14 : .5;
   const comp = ctx.createDynamicsCompressor(); geral.connect(comp); comp.connect(ctx.destination);
   for (const k in TOCA) { const g = ctx.createGain(); g.gain.value = 0; g.connect(geral); faixas[k] = { g, n: 0, t: 0 }; }
 }
@@ -70,5 +70,10 @@ function pede(k) { querer = k; if (ctx) troca(ligado && !document.hidden ? k : n
 function gesto() { if (!ligado) return; monta(); if (!ctx) return; if (ctx.state !== 'running') ctx.resume().catch(() => { }); if (!tm) tm = setInterval(passo, 100); pede(querer); }
 ['pointerup', 'keydown'].forEach(e => document.addEventListener(e, gesto, true));
 document.addEventListener('visibilitychange', () => { if (!ctx) return; pede(querer); if (document.hidden) setTimeout(() => { if (document.hidden) ctx.suspend(); }, 700); else if (ligado) ctx.resume().catch(() => { }); });
-window.Musica = { pede, ligado: () => ligado, atual: () => atual, alterna() { ligado = !ligado; try { localStorage.setItem('cdb-som', ligado ? '1' : '0'); } catch (e) { } if (ligado) gesto(); else pede(querer); return ligado; }, TOCA, BPM };
+/* duas notas curtas quando chega a vez do jogador */
+function sino() { if (!ctx || !ligado || ctx.state !== 'running') return; [[0, 81], [.16, 88]].forEach(x => { const t = ctx.currentTime + .02 + x[0], g = env(ctx, geral, t, .4, .005, .55); osc(ctx, g, 'triangle', hz(x[1]), t, .55); osc(ctx, g, 'sine', hz(x[1] + 12), t, .3); }); }
+/* abaixa a música quando alguém está com o microfone ligado */
+let baixo = false;
+function abaixa(b) { baixo = b; if (geral) geral.gain.setTargetAtTime(b ? .14 : .5, ctx.currentTime, .3); }
+window.Musica = { abaixa, sino, pede, ligado: () => ligado, atual: () => atual, alterna() { ligado = !ligado; try { localStorage.setItem('cdb-som', ligado ? '1' : '0'); } catch (e) { } if (ligado) gesto(); else pede(querer); return ligado; }, TOCA, BPM };
 })();
