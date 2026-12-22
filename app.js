@@ -9,9 +9,9 @@ const FUN = { rei: [['Tributo', 'pega 3 moedas']], lampiao: [['Emboscada', 'paga
 const BLQ = { rei: 'Vaquinha', lampiao: 'nada', vaqueiro: 'Laçada', poeta: 'Laçada', rendeira: 'Emboscada', mascarado: 'Laçada' };
 const funcao = p => `<span class="fun">${FUN[p].map(f => `<span><b>${f[0]}:</b> ${f[1]}</span>`).join('')}<span><b>Bloqueia:</b> ${BLQ[p]}</span></span>`;
 const info = p => `<button class="ii" type="button" data-ver="${p}" aria-label="Regra da carta ${PAPEIS[p].nome}">i</button>`;
-const av = a => 'assets/avatar-' + (AV[a] ? a : 'sanfoneiro') + '.webp';
-const carta = p => 'assets/carta-' + (PAPEIS[p] ? p : 'verso') + '.webp';
-const moeda = '<img class="moeda" src="assets/moeda.svg" alt="moedas">';
+const av = a => 'avatar-' + (AV[a] ? a : 'sanfoneiro') + '.webp';
+const carta = p => 'carta-' + (PAPEIS[p] ? p : 'verso') + '.webp';
+const moeda = '<img class="moeda" src="moeda.svg" alt="moedas">';
 const perfil = guarda.get('cdb-perfil') || { nome: '', av: Object.keys(AV)[Motor.sorteio(10)] };
 if (!AV[perfil.av]) perfil.av = Object.keys(AV)[Motor.sorteio(10)];
 let sala = null, e = null, st = 'ok', ui = zeraUi(), histAll = [], histPt = -1, vistoN = 0, prazoFim = 0, painel = null, ultJan = null, naoLidas = 0, vistoChat = new Set(), flashFila = [], flashOn = false;

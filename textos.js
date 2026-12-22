@@ -46,7 +46,7 @@ const DET = {
 };
 function ficha(p, op) {
   const l = DET[p].filter(t => t[0] !== '@' || op.reforma).map(t => t.replace('@', ''));
-  return `<div class="verc"><img src="assets/carta-${p}.webp" alt=""><div>${explica(p)}</div></div>
+  return `<div class="verc"><img src="carta-${p}.webp" alt=""><div>${explica(p)}</div></div>
   <div class="regras"><section><h3>Detalhes da regra</h3><ul>${l.map(t => `<li>${t}</li>`).join('')}</ul></section>
   <section><h3>Se alguém duvidar</h3><ul><li><b>Você tem a carta:</b> mostra, devolve ao monte e compra outra. Quem duvidou perde um aliado e a sua jogada segue.</li><li><b>Era blefe:</b> você perde um aliado e a sua jogada ou bloqueio não vale.</li></ul></section></div>`;
 }
@@ -68,7 +68,7 @@ const regras = () => `
 <tr><td>Vaquinha</td><td>Pega 2 moedas</td><td>Rei</td></tr>
 <tr><td>Golpe</td><td>Paga 7, alvo perde um aliado</td><td>Ninguém, nem se duvida</td></tr></table>
 <p class="nota"><b>Com 10 moedas ou mais, o golpe é obrigatório.</b> O jogador nessa situação fica brilhando para a mesa toda.</p></section>
-<section><h3>Os aliados</h3><div class="aliados">${Object.keys(PODERES).map(p => `<article><img src="assets/carta-${p}.webp" alt="Carta ${PAPEIS[p].nome}" loading="lazy"><div><h4>${PAPEIS[p].nome}${PODERES[p].so ? SO : ''}</h4>${explica(p)}</div></article>`).join('')}</div></section>
+<section><h3>Os aliados</h3><div class="aliados">${Object.keys(PODERES).map(p => `<article><img src="carta-${p}.webp" alt="Carta ${PAPEIS[p].nome}" loading="lazy"><div><h4>${PAPEIS[p].nome}${PODERES[p].so ? SO : ''}</h4>${explica(p)}</div></article>`).join('')}</div></section>
 <section><h3>Duvidar</h3><ul>
 <li>Sempre que alguém declara um aliado, para jogar ou para bloquear, qualquer outro jogador pode duvidar. Vale a primeira dúvida.</li>
 <li>Se era blefe, quem mentiu perde um aliado e a jogada não acontece. Na Emboscada, as 3 moedas voltam.</li>
