@@ -10,7 +10,7 @@ const BLQ = { rei: 'Ajuda', vaqueiro: 'nada', lampiao: 'Roubo', poeta: 'Roubo', 
 const funcao = p => `<span class="fun"><em>${PAPEIS[p].titulo}</em>${FUN[p].map(f => `<span><b>${f[0]}:</b> ${f[1]}</span>`).join('')}<span><b>Bloqueia:</b> ${BLQ[p]}</span></span>`;
 const info = p => `<button class="ii" type="button" data-ver="${p}" aria-label="Regra da carta ${PAPEIS[p].nome}">i</button>`;
 const av = a => 'avatar-' + (AV[a] ? a : 'sanfoneiro') + '.webp';
-const carta = p => 'carta-' + (PAPEIS[p] ? p : 'verso') + '.webp?v=6';
+const carta = p => 'carta-' + (PAPEIS[p] ? p : 'verso') + '.webp?v=8';
 const moeda = '<img class="moeda" src="moeda.svg" alt="moedas">';
 const perfil = guarda.get('cdb-perfil') || { nome: '', av: Object.keys(AV)[Motor.sorteio(10)] };
 if (!AV[perfil.av]) perfil.av = Object.keys(AV)[Motor.sorteio(10)];
@@ -155,7 +155,7 @@ function telaSala() {
   <section class="papel"><h2>Na mesa <small>${e.jog.length} de ${o.modo === 'basico' ? 6 : 10}</small></h2>${listaJog()}<p class="dica">${quemAbre()}</p>
    ${d ? `<div class="linha bots"><span>Incluir bot</span>${Object.keys(Bots.NIVEIS).map(k => `<button class="bt" data-bot="${k}">${Bots.NIVEIS[k].nome}</button>`).join('')}</div>
    <button class="bt forte" data-a="comecar" ${e.jog.length < 2 ? 'disabled' : ''}>Começar partida</button>${e.jog.length < 2 ? '<p class="dica">Convide alguém ou inclua um bot para começar.</p>' : ''}` : '<p class="dica">O anfitrião começa a partida quando todos estiverem prontos.</p>'}</section>
-  <section class="papel"><h2>Regras da mesa</h2>${modosHtml(o.modo, !d)}${o.modo === 'basico' ? '' : chave('reforma', 'Cordões (facções)', 'Azul contra Encarnado, com cofre e troca de lado') + chave('mascarado', 'Espião no lugar do Mensageiro', 'Pode espiar a carta de um adversário')}${chave('conversa', 'Bots conversam', 'Eles comentam as jogadas e respondem no chat')}
+  <section class="papel"><h2>Regras da mesa</h2>${modosHtml(o.modo, !d)}${o.modo === 'basico' ? '' : chave('reforma', 'Cordões (facções)', 'Azul contra Encarnado, com cofre e troca de lado') + chave('mascarado', 'Espião no lugar do Senhorio', 'Pode espiar a carta de um adversário')}${chave('conversa', 'Bots conversam', 'Eles comentam as jogadas e respondem no chat')}
    <label class="op"><span><b>Tempo por decisão</b><small>Ao acabar, o jogo decide sozinho</small></span><select data-op="tempo" ${d ? '' : 'disabled'}>${[[20, '20 s'], [40, '40 s'], [90, '90 s'], [0, 'Sem limite']].map(x => `<option value="${x[0]}" ${o.tempo === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
    ${d ? `<button class="bt leve" data-a="ia">Fala dos bots com IA: ${sala.ia ? 'ligada' : 'desligada'}</button>` : ''}</section>
   <section class="papel conversa"><h2>Conversa</h2>${chatHtml()}</section></main>`;
@@ -228,7 +228,7 @@ function situacao(g) {
   if (g.fase === 'acao') return g.vez === e.eu ? 'Sua vez' : `Vez de ${N(g.vez)}`;
   const ac = ACOES[p.ac].nome + (p.alvo ? ' em ' + N(p.alvo) : '');
   switch (g.fase) {
-    case 'duvida': return p.papel === 'semrei' ? `${N(p.ator)} diz não ter o Rei: ${ac}` : `${N(p.ator)} diz ter ${pa(p.papel)}: ${ac}`;
+    case 'duvida': return p.papel === 'semrei' ? `${N(p.ator)} diz não ter o Conde: ${ac}` : `${N(p.ator)} diz ter ${pa(p.papel)}: ${ac}`;
     case 'bloqueio': return `${N(p.ator)}: ${ac}. Alguém bloqueia?`;
     case 'duvidaBloq': return `${N(p.bloq.j)} bloqueia com ${pa(p.bloq.p)}`;
     case 'perde': return `${N(p.perde.j)} vai perder um aliado`;

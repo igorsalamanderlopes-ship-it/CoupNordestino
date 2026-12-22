@@ -2,12 +2,12 @@
 (function (root) {
 'use strict';
 const PAPEIS = {
-  rei: { titulo: 'Rei', nome: 'Rei Sebastião', artigo: 'o' },
+  rei: { titulo: 'Conde', nome: 'Conde Sebastião', artigo: 'o' },
   lampiao: { titulo: 'Capitão', nome: 'Capitão Lampião', artigo: 'o' },
-  vaqueiro: { titulo: 'Justiceiro', nome: 'Justiceiro Raimundo', artigo: 'o' },
-  poeta: { titulo: 'Mensageiro', nome: 'Mensageiro Severino', artigo: 'o' },
+  vaqueiro: { titulo: 'Matador', nome: 'Matador Raimundo', artigo: 'o' },
+  poeta: { titulo: 'Senhorio', nome: 'Senhorio Severino', artigo: 'o' },
   mascarado: { titulo: 'Espião', nome: 'Espião Papangu', artigo: 'o' },
-  rendeira: { titulo: 'Madrinha', nome: 'Madrinha Maria', artigo: 'a' }
+  rendeira: { titulo: 'Maria Moça', nome: 'Maria Moça', artigo: 'a' }
 };
 /* papel: aliado declarado | bloq: aliados que bloqueiam | todos: qualquer um pode bloquear */
 const ACOES = {
