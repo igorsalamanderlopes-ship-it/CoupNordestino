@@ -2,23 +2,23 @@
 (function (root) {
 'use strict';
 const PAPEIS = {
-  rei:     { nome: 'Rei',     artigo: 'o' },
-  lampiao:   { nome: 'Lampião',   artigo: 'o' },
-  vaqueiro:  { nome: 'Vaqueiro',  artigo: 'o' },
-  poeta: { nome: 'Poeta', artigo: 'o' },
-  mascarado:   { nome: 'Mascarado',   artigo: 'o' },
-  rendeira:     { nome: 'Rendeira',     artigo: 'a' }
+  rei: { titulo: 'Rei', nome: 'Rei Sebastião', artigo: 'o' },
+  lampiao: { titulo: 'Capitão', nome: 'Capitão Lampião', artigo: 'o' },
+  vaqueiro: { titulo: 'Justiceiro', nome: 'Justiceiro Raimundo', artigo: 'o' },
+  poeta: { titulo: 'Mensageiro', nome: 'Mensageiro Severino', artigo: 'o' },
+  mascarado: { titulo: 'Espião', nome: 'Espião Papangu', artigo: 'o' },
+  rendeira: { titulo: 'Madrinha', nome: 'Madrinha Maria', artigo: 'a' }
 };
 /* papel: aliado declarado | bloq: aliados que bloqueiam | todos: qualquer um pode bloquear */
 const ACOES = {
-  renda:     { nome: 'Trocado',        custo: 0, efeito: 'Pega 1 moeda' },
-  ajuda:     { nome: 'Vaquinha',       custo: 0, efeito: 'Pega 2 moedas', bloq: ['rei'], todos: true },
+  renda:     { nome: 'Renda',        custo: 0, efeito: 'Pega 1 moeda' },
+  ajuda:     { nome: 'Ajuda',       custo: 0, efeito: 'Pega 2 moedas', bloq: ['rei'], todos: true },
   golpe:     { nome: 'Golpe',          custo: 7, efeito: 'Alvo perde um aliado', alvo: true },
-  tributo:   { nome: 'Tributo',        custo: 0, efeito: 'Pega 3 moedas', papel: 'rei' },
-  emboscada:     { nome: 'Emboscada',          custo: 3, efeito: 'Alvo perde um aliado', papel: 'lampiao', alvo: true, bloq: ['rendeira'] },
-  lacada:    { nome: 'Laçada',         custo: 0, efeito: 'Toma 2 moedas do alvo', papel: 'vaqueiro', alvo: true, bloq: ['vaqueiro', 'poeta', 'mascarado'] },
-  barganha:  { nome: 'Barganha',       custo: 0, efeito: 'Compra 2 cartas, devolve 2', papel: 'poeta' },
-  remexer:   { nome: 'Remexer',        custo: 0, efeito: 'Compra 1 carta, devolve 1', papel: 'mascarado' },
+  tributo:   { nome: 'Imposto',        custo: 0, efeito: 'Pega 3 moedas', papel: 'rei' },
+  emboscada:     { nome: 'Emboscada',          custo: 3, efeito: 'Alvo perde um aliado', papel: 'vaqueiro', alvo: true, bloq: ['rendeira'] },
+  lacada:    { nome: 'Roubo',         custo: 0, efeito: 'Toma 2 moedas do alvo', papel: 'lampiao', alvo: true, bloq: ['lampiao', 'poeta', 'mascarado'] },
+  barganha:  { nome: 'Troca',       custo: 0, efeito: 'Compra 2 cartas, devolve 2', papel: 'poeta' },
+  remexer:   { nome: 'Troca simples',        custo: 0, efeito: 'Compra 1 carta, devolve 1', papel: 'mascarado' },
   espiar:    { nome: 'Espiar',         custo: 0, efeito: 'Vê uma carta do alvo', papel: 'mascarado', alvo: true },
   virar:     { nome: 'Virar cordão',   custo: 1, efeito: 'Muda o seu cordão', cofre: true },
   virarOutro:{ nome: 'Virar outro',    custo: 2, efeito: 'Muda o cordão do alvo', cofre: true, alvo: true },
@@ -39,7 +39,7 @@ const J = (s, id) => s.jog.find(j => j.id === id);
 const vivo = j => j.cartas.some(c => !c.fora);
 const vivos = s => s.jog.filter(vivo);
 const ocultas = j => j.cartas.filter(c => !c.fora);
-const papeisEmJogo = op => ['rei', 'lampiao', 'vaqueiro', op.mascarado ? 'mascarado' : 'poeta', 'rendeira'];
+const papeisEmJogo = op => ['rei', 'vaqueiro', 'lampiao', op.mascarado ? 'mascarado' : 'poeta', 'rendeira'];
 const copias = n => n <= 6 ? 3 : n <= 8 ? 4 : 5;
 
 /* jogadores: [{id,nome,av,bot,nivel}] já na ordem da mesa */

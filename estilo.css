@@ -131,3 +131,5 @@ dialog{margin:auto;padding:0;border:var(--b);border-radius:12px;background:var(-
 @media (max-width:760px) and (max-height:760px){.troca .cx{--cw:58px}}
 @media (max-width:760px) and (max-height:780px){.trocando .eu{display:none}}
 #flash strong{font-size:44px}
+.fun em,.tit{font:400 1.18em/1 Rakkas,serif;font-style:normal;color:var(--carmim)}.tit{font-size:21px}.mao .fun em{color:#fff}
+.fun.oculta{opacity:.85;font-style:italic}

@@ -5,23 +5,28 @@ const { PAPEIS, ACOES } = Motor, { esc, pa } = Textos, guarda = Rede.guarda;
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const AV = { sanfoneiro: 'Sanfoneiro', cantadora: 'Cantadora', jangadeiro: 'Jangadeiro', doutora: 'Doutora', quadrilheira: 'Quadrilheira', onca: 'Onça', raposa: 'Raposa', carcara: 'Carcará', papagaio: 'Papagaio', coruja: 'Coruja' };
 const CURTO = { renda: '+1 moeda', ajuda: '+2 moedas', golpe: 'Tira um aliado', tributo: '+3 moedas', emboscada: 'Tira um aliado', lacada: 'Toma 2 moedas', barganha: 'Troca até 2', remexer: 'Troca até 1', espiar: 'Vê uma carta', virar: 'Muda seu lado', virarOutro: 'Muda o alvo', raspar: 'Leva o cofre' };
-const FUN = { rei: [['Tributo', 'pega 3 moedas']], lampiao: [['Emboscada', 'paga 3, tira um aliado']], vaqueiro: [['Laçada', 'toma 2 moedas']], poeta: [['Barganha', 'troca até 2 cartas']], rendeira: [['Defesa', 'sem jogada própria']], mascarado: [['Remexer', 'troca 1 carta'], ['Espiar', 'vê carta do alvo']] };
-const BLQ = { rei: 'Vaquinha', lampiao: 'nada', vaqueiro: 'Laçada', poeta: 'Laçada', rendeira: 'Emboscada', mascarado: 'Laçada' };
-const funcao = p => `<span class="fun">${FUN[p].map(f => `<span><b>${f[0]}:</b> ${f[1]}</span>`).join('')}<span><b>Bloqueia:</b> ${BLQ[p]}</span></span>`;
+const FUN = { rei: [['Imposto', 'pega 3 moedas']], vaqueiro: [['Emboscada', 'paga 3, tira um aliado']], lampiao: [['Roubo', 'toma 2 moedas']], poeta: [['Troca', 'troca até 2 cartas']], rendeira: [['Defesa', 'sem jogada própria']], mascarado: [['Troca simples', 'troca 1 carta'], ['Espiar', 'vê carta do alvo']] };
+const BLQ = { rei: 'Ajuda', vaqueiro: 'nada', lampiao: 'Roubo', poeta: 'Roubo', rendeira: 'Emboscada', mascarado: 'Roubo' };
+const funcao = p => `<span class="fun"><em>${PAPEIS[p].titulo}</em>${FUN[p].map(f => `<span><b>${f[0]}:</b> ${f[1]}</span>`).join('')}<span><b>Bloqueia:</b> ${BLQ[p]}</span></span>`;
 const info = p => `<button class="ii" type="button" data-ver="${p}" aria-label="Regra da carta ${PAPEIS[p].nome}">i</button>`;
 const av = a => 'avatar-' + (AV[a] ? a : 'sanfoneiro') + '.webp';
-const carta = p => 'carta-' + (PAPEIS[p] ? p : 'verso') + '.webp';
+const carta = p => 'carta-' + (PAPEIS[p] ? p : 'verso') + '.webp?v=6';
 const moeda = '<img class="moeda" src="moeda.svg" alt="moedas">';
 const perfil = guarda.get('cdb-perfil') || { nome: '', av: Object.keys(AV)[Motor.sorteio(10)] };
 if (!AV[perfil.av]) perfil.av = Object.keys(AV)[Motor.sorteio(10)];
 let sala = null, e = null, st = 'ok', ui = zeraUi(), histAll = [], histPt = -1, vistoN = 0, prazoFim = 0, painel = null, ultJan = null, naoLidas = 0, vistoChat = new Set(), flashFila = [], flashOn = false;
-function zeraUi() { return { ac: null, sel: [], enviado: null }; }
+function zeraUi() { return { ac: null, sel: [], enviado: null, vistas: [] }; }
+/* cartas da própria mão viradas para baixo, para quem joga com telas lado a lado */
+let viradas = guarda.get('cdb-viradas') || [];
+const discreto = () => { const j = e && e.jogo && e.jogo.jog.find(x => x.id === e.eu); return !!j && j.cartas.some((c, i) => !c.fora && viradas.includes(i)); };
+function vira(i) { viradas = viradas.includes(i) ? viradas.filter(x => x !== i) : viradas.concat(i); guarda.set('cdb-viradas', viradas); desenha(); }
+const tampada = '<span class="fun oculta"><span>Toque para ver</span></span>';
 const linkSala = cod => location.href.split('#')[0] + '#sala=' + cod;
 const codUrl = () => { const m = /sala=([A-Za-z0-9]{4,8})/.exec(location.hash); return m ? m[1].toUpperCase() : null; };
 function aviso(m) { const a = $('#aviso'); a.textContent = m; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 3400); }
 
 /* ================= entrada ================= */
-const MODOS = { basico: ['Básico', '2 a 6 jogadores, 5 aliados. Ideal para aprender.'], completo: ['Completo', '2 a 10 jogadores, com as expansões: cordões, cofre e Mascarado.'] };
+const MODOS = { basico: ['Básico', '2 a 6 jogadores, 5 aliados. Ideal para aprender.'], completo: ['Completo', '2 a 10 jogadores, com as expansões: cordões, cofre e Espião.'] };
 const modosHtml = (m, trava) => `<fieldset class="modos" ${trava ? 'disabled' : ''}><legend>Tipo de jogo</legend>${Object.keys(MODOS).map(k => `<label><input type="radio" name="modo" value="${k}" ${m === k ? 'checked' : ''}><span><b>${MODOS[k][0]}</b><small>${MODOS[k][1]}</small></span></label>`).join('')}</fieldset>`;
 function telaInicio(msg) {
   Musica.pede(null);
@@ -150,7 +155,7 @@ function telaSala() {
   <section class="papel"><h2>Na mesa <small>${e.jog.length} de ${o.modo === 'basico' ? 6 : 10}</small></h2>${listaJog()}<p class="dica">${quemAbre()}</p>
    ${d ? `<div class="linha bots"><span>Incluir bot</span>${Object.keys(Bots.NIVEIS).map(k => `<button class="bt" data-bot="${k}">${Bots.NIVEIS[k].nome}</button>`).join('')}</div>
    <button class="bt forte" data-a="comecar" ${e.jog.length < 2 ? 'disabled' : ''}>Começar partida</button>${e.jog.length < 2 ? '<p class="dica">Convide alguém ou inclua um bot para começar.</p>' : ''}` : '<p class="dica">O anfitrião começa a partida quando todos estiverem prontos.</p>'}</section>
-  <section class="papel"><h2>Regras da mesa</h2>${modosHtml(o.modo, !d)}${o.modo === 'basico' ? '' : chave('reforma', 'Cordões (facções)', 'Azul contra Encarnado, com cofre e troca de lado') + chave('mascarado', 'Mascarado no lugar do Poeta', 'Pode espiar a carta de um adversário')}${chave('conversa', 'Bots conversam', 'Eles comentam as jogadas e respondem no chat')}
+  <section class="papel"><h2>Regras da mesa</h2>${modosHtml(o.modo, !d)}${o.modo === 'basico' ? '' : chave('reforma', 'Cordões (facções)', 'Azul contra Encarnado, com cofre e troca de lado') + chave('mascarado', 'Espião no lugar do Mensageiro', 'Pode espiar a carta de um adversário')}${chave('conversa', 'Bots conversam', 'Eles comentam as jogadas e respondem no chat')}
    <label class="op"><span><b>Tempo por decisão</b><small>Ao acabar, o jogo decide sozinho</small></span><select data-op="tempo" ${d ? '' : 'disabled'}>${[[20, '20 s'], [40, '40 s'], [90, '90 s'], [0, 'Sem limite']].map(x => `<option value="${x[0]}" ${o.tempo === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
    ${d ? `<button class="bt leve" data-a="ia">Fala dos bots com IA: ${sala.ia ? 'ligada' : 'desligada'}</button>` : ''}</section>
   <section class="papel conversa"><h2>Conversa</h2>${chatHtml()}</section></main>`;
@@ -179,7 +184,7 @@ function balao(id, g) {
 function selo(id, g) {
   const p = g.pend; if (!p) return '';
   if (p.bloq && p.bloq.j === id) return `<span class="selo bloq"><img src="${carta(p.bloq.p)}" alt="">Bloqueia</span>`;
-  if (p.ator === id && p.papel && p.papel !== 'semrei') return `<span class="selo"><img src="${carta(p.papel)}" alt="">${PAPEIS[p.papel].nome}?</span>`;
+  if (p.ator === id && p.papel && p.papel !== 'semrei') return `<span class="selo"><img src="${carta(p.papel)}" alt="">${PAPEIS[p.papel].titulo}?</span>`;
   if (p.alvo === id) return '<span class="selo alvo">Alvo</span>';
   return '';
 }
@@ -205,7 +210,8 @@ function telaMesa(g) {
    </div>
    ${eu ? `<section class="eu ${classes(eu, g)}"><div class="ret"><img src="${av(eu.av)}" alt="">${eu.cordao ? `<em class="fita">${NC[eu.cordao]}</em>` : ''}</div>
      <div class="dados"><b>${esc(eu.nome)}</b><span class="din">${moeda}<b>${eu.moedas}</b></span>${eu.vivo && eu.moedas >= 10 && g.fase !== 'fim' ? '<span class="obriga">Golpe obrigatório</span>' : ''}${eu.vivo ? '' : '<small>Fora da partida</small>'}</div>
-     <div class="mao">${eu.cartas.map((c, i) => { const cl = !c.fora && g.espera.includes(e.eu) && !ui.enviado && (g.fase === 'perde' || g.fase === 'mostra'); return `<div class="cx"><button class="crt ${c.fora ? 'fora' : ''} ${cl ? 'pede' : ''}" ${cl ? `data-carta="${i}"` : 'data-ver="' + c.p + '"'}><img src="${carta(c.p)}" alt="${PAPEIS[c.p].nome}">${c.fora ? '<i>Perdida</i>' : funcao(c.p)}</button>${info(c.p)}</div>`; }).join('')}</div>${selo(eu.id, g)}${balao(eu.id, g)}</section>` : '<section class="eu"><p>Você está assistindo e entra na próxima partida.</p></section>'}
+     <div class="mao">${eu.cartas.map((c, i) => { const cl = !c.fora && g.espera.includes(e.eu) && !ui.enviado && (g.fase === 'perde' || g.fase === 'mostra'), vb = !c.fora && viradas.includes(i);
+       return `<div class="cx"><button class="crt ${c.fora ? 'fora' : ''} ${cl ? 'pede' : ''}" ${c.fora ? `data-ver="${c.p}"` : cl && !vb ? `data-carta="${i}"` : `data-vira="${i}" title="${vb ? 'Mostrar a carta' : 'Virar a carta para baixo'}"`}><img src="${carta(vb ? null : c.p)}" alt="${vb ? 'Carta virada para baixo' : PAPEIS[c.p].nome}">${c.fora ? '<i>Perdida</i>' : vb ? tampada : funcao(c.p)}</button>${vb ? '' : info(c.p)}</div>`; }).join('')}</div>${selo(eu.id, g)}${balao(eu.id, g)}</section>` : '<section class="eu"><p>Você está assistindo e entra na próxima partida.</p></section>'}
    <section class="doca"><div class="tempo"><i></i></div>${doca(g, eu)}</section>
   </main>
   <aside class="lado"><header><h2>Jogadas</h2><button class="bt so-cel" data-a="lado">Fechar</button></header>
@@ -235,24 +241,24 @@ function situacao(g) {
 function doca(g, eu) {
   if (g.fase === 'fim') return `<h3>${g.vencedor === e.eu ? 'Você venceu!' : 'Fim de partida'}</h3>${placarHtml()}<p class="dica">${quemAbre()}</p><div class="resp">${sala.souDono ? '<button class="bt forte" data-a="comecar">Nova partida</button><button class="bt" data-a="voltasala">Voltar à sala</button>' : '<p class="dica">O anfitrião pode começar outra partida.</p>'}</div>`;
   if (!eu || !eu.vivo) return '<p class="dica">Acompanhe a mesa até a próxima partida.</p>';
-  if (!g.espera.includes(e.eu)) return `<p class="dica">${g.fase === 'espia' && g.mostrei != null ? 'Você mostrou ' + pa(eu.cartas[g.mostrei].p) + '. Aguarde a decisão.' : 'Aguardando a mesa.'}</p>`;
+  if (!g.espera.includes(e.eu)) return `<p class="dica">${g.fase === 'espia' && g.mostrei != null && !discreto() ? 'Você mostrou ' + pa(eu.cartas[g.mostrei].p) + '. Aguarde a decisão.' : 'Aguardando a mesa.'}</p>`;
   if (ui.enviado) return '<p class="dica">Jogada enviada.</p>';
   const tenho = p => eu.cartas.some(c => !c.fora && c.p === p), p = g.pend, N = id => esc(g.jog.find(j => j.id === id).nome);
   switch (g.fase) {
     case 'acao': {
       if (ui.ac) { const a = g.acoes[ui.ac]; return `<h3>${ACOES[ui.ac].nome}: escolha o alvo</h3><div class="resp">${a.alvos.map(id => { const j = g.jog.find(x => x.id === id); return `<button class="bt" data-alvo="${id}">${esc(j.nome)} ${moeda}${j.moedas}</button>`; }).join('')}<button class="bt leve" data-a="cancela">Voltar</button></div>`; }
       return `<h3>${eu.moedas >= 10 ? 'Você tem 10 moedas ou mais: dê o golpe' : 'Sua vez, escolha a jogada'}</h3><div class="acoes">${Object.keys(g.acoes).map(k => { const a = g.acoes[k], A = ACOES[k], r = A.papel && A.papel !== 'semrei' ? A.papel : null, meu = r ? tenho(r) : k === 'raspar' && !tenho('rei');
-        return `<button class="acao ${r ? 'r-' + r : 'r-' + k} ${k === 'golpe' && eu.moedas >= 10 ? 'brilha' : ''}" data-ac="${k}" ${a.nao ? `disabled title="${esc(a.nao)}"` : ''}>${r ? `<img src="${carta(r)}" alt="">` : ''}<span><b>${A.nome}</b><small>${CURTO[k]}</small></span>${A.custo ? `<u>${A.custo}</u>` : ''}${A.papel ? `<i class="${meu ? 'sim' : 'nao'}">${meu ? 'Verdade' : 'Blefe'}</i>` : ''}</button>`; }).join('')}</div>`;
+        return `<button class="acao ${r ? 'r-' + r : 'r-' + k} ${k === 'golpe' && eu.moedas >= 10 ? 'brilha' : ''}" data-ac="${k}" ${a.nao ? `disabled title="${esc(a.nao)}"` : ''}>${r ? `<img src="${carta(r)}" alt="">` : ''}<span><b>${A.nome}</b><small>${CURTO[k]}</small></span>${A.custo ? `<u>${A.custo}</u>` : ''}${A.papel && !discreto() ? `<i class="${meu ? 'sim' : 'nao'}">${meu ? 'Verdade' : 'Blefe'}</i>` : ''}</button>`; }).join('')}</div>`;
     }
     case 'duvida': case 'bloqueio': case 'duvidaBloq': {
-      const bl = (g.posso || []).map(r => `<button class="bt bloq" data-bloq="${r}"><img src="${carta(r)}" alt="">Bloquear com ${PAPEIS[r].nome}<small>${tenho(r) ? 'você tem' : 'blefe'}</small></button>`).join('');
+      const bl = (g.posso || []).map(r => `<button class="bt bloq" data-bloq="${r}"><img src="${carta(r)}" alt="">Bloquear com ${PAPEIS[r].nome}${discreto() ? '' : `<small>${tenho(r) ? 'você tem' : 'blefe'}</small>`}</button>`).join('');
       return `<h3>${situacao(g)}</h3><div class="resp">${g.fase !== 'bloqueio' ? '<button class="bt perigo" data-r="duvidar">Duvidar</button>' : ''}${bl}<button class="bt" data-r="passar">Deixar passar</button></div>`;
     }
     case 'perde': return '<h3>Você perde um aliado. Toque na carta que vai revelar.</h3>';
     case 'mostra': return `<h3>${N(p.ator)} quer espiar. Toque na carta que vai mostrar.</h3>`;
-    case 'espia': return `<h3>Carta de ${N(p.alvo)}</h3><div class="troca uma"><div class="cx"><span class="crt"><img src="${carta(g.vista)}" alt="${PAPEIS[g.vista].nome}">${funcao(g.vista)}</span>${info(g.vista)}</div></div><div class="resp"><button class="bt" data-esp="0">Deixar com ele</button><button class="bt perigo" data-esp="1">Mandar trocar</button></div>`;
+    case 'espia': return `<h3>Carta de ${N(p.alvo)}</h3><div class="troca uma"><div class="cx">${discreto() && !ui.vistas.includes(0) ? `<button class="crt" data-espia-op="0"><img src="${carta(null)}" alt="Carta virada para baixo">${tampada}</button>` : `<span class="crt"><img src="${carta(g.vista)}" alt="${PAPEIS[g.vista].nome}">${funcao(g.vista)}</span>${info(g.vista)}`}</div></div><div class="resp"><button class="bt" data-esp="0">Deixar com ele</button><button class="bt perigo" data-esp="1">Mandar trocar</button></div>`;
     case 'troca': { const q = eu.cartas.filter(c => !c.fora).length;
-      return `<h3>Escolha ${q === 1 ? 'a carta com que fica' : 'as 2 cartas com que fica'}</h3><div class="troca">${g.opcoes.map((c, i) => `<div class="cx"><button class="crt ${ui.sel.includes(i) ? 'sel' : ''}" data-op-carta="${i}" aria-pressed="${ui.sel.includes(i)}"><img src="${carta(c)}" alt="${PAPEIS[c].nome}">${funcao(c)}</button>${info(c)}</div>`).join('')}</div><div class="resp"><button class="bt forte" data-a="trocar" ${ui.sel.length === q ? '' : 'disabled'}>Confirmar</button></div>`; }
+      return `<h3>Escolha ${q === 1 ? 'a carta com que fica' : 'as 2 cartas com que fica'}</h3><div class="troca">${g.opcoes.map((c, i) => { const vb = discreto() && !ui.vistas.includes(i); return `<div class="cx"><button class="crt ${ui.sel.includes(i) ? 'sel' : ''}" ${vb ? `data-espia-op="${i}"` : `data-op-carta="${i}"`} aria-pressed="${ui.sel.includes(i)}"><img src="${carta(vb ? null : c)}" alt="${vb ? 'Carta virada para baixo' : PAPEIS[c].nome}">${vb ? tampada : funcao(c)}</button>${vb ? '' : info(c)}</div>`; }).join('')}</div><div class="resp"><button class="bt forte" data-a="trocar" ${ui.sel.length === q ? '' : 'disabled'}>Confirmar</button></div>`; }
   }
   return '';
 }
@@ -306,6 +312,8 @@ document.addEventListener('click', ev => {
   if (D.alvo && ui.ac) return joga({ t: 'acao', ac: ui.ac, alvo: D.alvo });
   if (D.r) return joga({ t: D.r });
   if (D.bloq) return joga({ t: 'bloquear', p: D.bloq });
+  if (D.vira) return vira(+D.vira);
+  if (D.espiaOp) { ui.vistas.push(+D.espiaOp); return desenha(); }
   if (D.carta) return joga({ t: g.fase === 'perde' ? 'perder' : 'mostrar', i: +D.carta });
   if (D.esp) return joga({ t: 'decidir', troca: D.esp === '1' });
   if (D.opCarta) { const i = +D.opCarta, q = g.jog.find(j => j.id === e.eu).cartas.filter(c => !c.fora).length; if (ui.sel.includes(i)) ui.sel = ui.sel.filter(x => x !== i); else { ui.sel.push(i); if (ui.sel.length > q) ui.sel.shift(); } return desenha(); }
