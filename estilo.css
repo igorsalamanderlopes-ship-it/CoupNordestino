@@ -158,3 +158,14 @@ svg path{vector-effect:none}.mid svg,.bt[data-mid] svg,.voz svg{width:22px;heigh
 .bal.novo{animation:pop .32s cubic-bezier(.2,1.5,.5,1)}@keyframes pop{from{scale:.3;opacity:0}}
 @media (max-width:760px){.bal{max-width:176px;font-size:15.5px;padding:7px 11px;border-radius:16px}.eu .bal{--px:26px}}
 @media (prefers-reduced-motion:reduce){.bal.novo{animation:none}}
+/* lado (religião) bem visível */
+.fita{display:inline-flex;align-items:center;gap:4px;font-size:16px;padding:4px 10px 4px 6px;border-width:2.5px;border-radius:6px;bottom:-9px;white-space:nowrap;box-shadow:0 2px 0 var(--tinta)}.fita svg{width:18px;height:18px;flex:none}
+.c-azul .fita,.l-azul{background:#1f5fc0}.c-encarnado .fita,.l-encarnado{background:#cf2a14}
+.c-azul .ret>:is(img,canvas){border-color:#3f86ee;border-width:7px}.c-encarnado .ret>:is(img,canvas){border-color:#f0432a;border-width:7px}
+.c-azul .info{background:#cfe2ff;border-color:#1f5fc0}.c-encarnado .info{background:#ffd6cd;border-color:#cf2a14}.lugar .info{margin-top:11px}
+.eu.c-azul .dados>b,.eu.c-encarnado .dados>b{padding:1px 8px;border-radius:5px;color:#fff}.eu.c-azul .dados>b{background:#1f5fc0}.eu.c-encarnado .dados>b{background:#cf2a14}
+.lados{display:flex;justify-content:center;gap:7px;margin-bottom:6px}.lados span{display:inline-flex;align-items:center;gap:5px;color:#fff;border:2px solid var(--tinta);border-radius:6px;padding:2px 9px 2px 6px;font-weight:800}.lados svg{width:18px;height:18px}.lados b{font-size:20px;line-height:1}.lados small{font-size:14px}.livre{font-size:14px;font-weight:700;color:#fff3b0;margin-bottom:4px;line-height:1.15}
+#flash .f-azul{background:#1f5fc0;color:#fff}#flash .f-encarnado{background:#cf2a14;color:#fff}#flash .f-azul strong,#flash .f-encarnado strong{color:#fff}
+@media (max-width:760px){.fita{font-size:13px;padding:3px 7px 3px 4px;gap:3px;bottom:-8px}.fita svg{width:14px;height:14px}.c-azul .ret>:is(img,canvas),.c-encarnado .ret>:is(img,canvas){border-width:5px}.lugar .info{margin-top:9px}.lados{gap:5px;margin:5px 0 2px}.lados small{display:none}.lados b{font-size:17px}.lados svg{width:15px;height:15px}.livre{font-size:12px}
+.n8 .fita,.n9 .fita{font-size:11.5px;padding:2px 5px 2px 3px}.n8 .fita svg,.n9 .fita svg{width:12px;height:12px}.eu .dados{padding-top:62px}}
+@media (max-width:760px){.eu .fita{left:-5px;transform:none}}

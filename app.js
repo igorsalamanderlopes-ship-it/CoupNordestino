@@ -135,6 +135,7 @@ function chegou(n, s) {
       if (h.t === 'inicio') flash([], Textos.hist(h, g.jog), 'bom', h.pq === 'venc' ? 'Começa!' : 'Sorteio!');
       if (h.t === 'provou') flash(h.p === 'semrei' ? h.v : [h.p], Textos.hist(h, g.jog), 'bom');
       if (h.t === 'blefe') flash([], Textos.hist(h, g.jog), 'ruim', 'Blefe!');
+      if (h.t === 'virou') flash([], Textos.hist(h, g.jog), 'f-' + h.c, NC[h.c]);
       if (h.t === 'perdeu') flash([h.p], Textos.hist(h, g.jog), 'ruim');
     });
     if (histAll.length) vistoN = histAll[histAll.length - 1].n;
@@ -221,6 +222,11 @@ function lugares(n) { // posições em volta da mesa, no sentido horário a part
   for (let i = 0; i < n; i++) { const a = (a0 + (a1 - a0) * i / (n - 1)) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), q = .62; r.push([50 + 41 * Math.sign(c) * Math.pow(Math.abs(c), q), 50 + 36 * Math.sign(s) * Math.pow(Math.abs(s), q)]); }
   return r;
 }
+/* símbolo de cada lado, para reconhecer também sem depender da cor: lua no Azul, sol no Encarnado */
+const LADO = { azul: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A9 9 0 1 1 10.5 3a7.2 7.2 0 0 0 9.5 11.5Z" fill="#fff"/></svg>', encarnado: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#fff"/><path d="M12 1.5v3.6M12 18.9v3.6M1.5 12h3.6M18.9 12h3.6M4.6 4.6l2.5 2.5M16.9 16.9l2.5 2.5M19.4 4.6l-2.5 2.5M7.1 16.9l-2.5 2.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>' };
+const fita = c => `<em class="fita">${LADO[c]}<span>${NC[c]}</span></em>`;
+const ladosHtml = g => { if (!g.op.reforma) return ''; const v = g.jog.filter(j => j.vivo), q = c => v.filter(j => j.cordao === c).length, a = q('azul'), n = q('encarnado');
+  return `<div class="lados" title="Jogadores vivos em cada lado"><span class="l-azul">${LADO.azul}<b>${a}</b><small>Azul</small></span><span class="l-encarnado">${LADO.encarnado}<b>${n}</b><small>Encarnado</small></span></div>${g.fase !== 'fim' && (!a || !n) ? '<p class="livre">Todos do mesmo lado: vale atacar qualquer um</p>' : ''}`; };
 const NC = { azul: 'Azul', encarnado: 'Encarnado' };
 /* balão de quadrinho sobre quem escreveu; textos maiores ficam mais tempo */
 const duraFala = t => 5000 + Math.min(5000, t.length * 60);
@@ -251,12 +257,12 @@ function telaMesa(g) {
    <div class="faixa so-cel"><button class="ultima" data-a="lado">${histAll.length ? Textos.hist(histAll[histAll.length - 1], g.jog) : ''}</button>${midiaBt('cam')}${midiaBt('mic')}</div>
    <div class="mesa n${ord.length}"><div class="pano"></div>
     <div class="centro"><div class="montes"><span class="monte" title="Cartas no monte"><img src="${carta('verso')}" alt="Monte"><b>${g.monte}</b></span>${g.op.reforma ? bau(g.cofre) : ''}</div>
-     <div class="diz"><p class="sit">${situacao(g)}</p>${g.fase === 'fim' ? '' : `<p class="sub">${falta.length ? 'Aguardando ' + esc(falta.length > 3 ? falta.length + ' jogadores' : falta.join(', ')) : 'Aguardando você'}<br>Próximo: ${esc(prox ? prox.nome : '')}</p>`}</div></div>
+     <div class="diz">${ladosHtml(g)}<p class="sit">${situacao(g)}</p>${g.fase === 'fim' ? '' : `<p class="sub">${falta.length ? 'Aguardando ' + esc(falta.length > 3 ? falta.length + ' jogadores' : falta.join(', ')) : 'Aguardando você'}<br>Próximo: ${esc(prox ? prox.nome : '')}</p>`}</div></div>
     ${ord.map((j, i) => `<button class="lugar ${pos[i][1] < 30 ? 'alto' : ''} ${pos[i][0] < 30 ? 'esq' : pos[i][0] > 70 ? 'dir' : ''} ${classes(j, g)} ${alvos.includes(j.id) ? 'mira' : ''}" style="--x:${pos[i][0].toFixed(1)}%;--y:${pos[i][1].toFixed(1)}%" ${alvos.includes(j.id) ? `data-alvo="${j.id}"` : 'tabindex="-1"'}>
-      <span class="ret">${rosto(j.id, j.av)}${voz(j.id)}${j.cordao ? `<em class="fita">${NC[j.cordao]}</em>` : ''}</span><span class="info"><b>${esc(j.nome)}</b><span class="din">${moeda}<b>${j.moedas}</b></span></span><span class="maos">${mini(j)}</span>
+      <span class="ret">${rosto(j.id, j.av)}${voz(j.id)}${j.cordao ? fita(j.cordao) : ''}</span><span class="info"><b>${esc(j.nome)}</b><span class="din">${moeda}<b>${j.moedas}</b></span></span><span class="maos">${mini(j)}</span>
       ${j.vivo && j.moedas >= 10 && g.fase !== 'fim' ? '<span class="obriga">Golpe obrigatório</span>' : ''}${selo(j.id, g)}${balao(j.id)}</button>`).join('')}
    </div>
-   ${eu ? `<section class="eu ${classes(eu, g)}"><div class="ret">${rosto(eu.id, eu.av)}${voz(eu.id)}${balao(eu.id)}${eu.cordao ? `<em class="fita">${NC[eu.cordao]}</em>` : ''}</div>
+   ${eu ? `<section class="eu ${classes(eu, g)}"><div class="ret">${rosto(eu.id, eu.av)}${voz(eu.id)}${balao(eu.id)}${eu.cordao ? fita(eu.cordao) : ''}</div>
      <div class="dados"><b>${esc(eu.nome)}</b><span class="din">${moeda}<b>${eu.moedas}</b></span>${eu.vivo && eu.moedas >= 10 && g.fase !== 'fim' ? '<span class="obriga">Golpe obrigatório</span>' : ''}${eu.vivo ? '' : '<small>Fora da partida</small>'}</div>
      <div class="mao">${eu.cartas.map((c, i) => { const cl = !c.fora && g.espera.includes(e.eu) && !ui.enviado && (g.fase === 'perde' || g.fase === 'mostra'), vb = !c.fora && viradas.includes(i);
        return `<div class="cx"><button class="crt ${c.fora ? 'fora' : ''} ${cl ? 'pede' : ''}" ${c.fora ? `data-ver="${c.p}"` : cl && !vb ? `data-carta="${i}"` : `data-vira="${i}" title="${vb ? 'Mostrar a carta' : 'Virar a carta para baixo'}"`}><img src="${carta(vb ? null : c.p)}" alt="${vb ? 'Carta virada para baixo' : PAPEIS[c.p].nome}">${c.fora ? '<i>Perdida</i>' : vb ? tampada : funcao(c.p)}</button>${vb ? '' : info(c.p)}</div>`; }).join('')}</div>${selo(eu.id, g)}</section>` : '<section class="eu"><p>Você está assistindo e entra na próxima partida.</p></section>'}
