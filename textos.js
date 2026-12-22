@@ -63,7 +63,7 @@ const explica = p => troca(`<p>${PODERES[p].j}</p><p><b>Bloqueia:</b> ${PODERES[
 const DET = {
   rei: ['Ninguém bloqueia o Imposto, mas podem duvidar dele.', 'Qualquer jogador pode declarar {o:rei} para bloquear uma Ajuda, não só quem está ao lado.', '@A Ajuda de alguém do seu cordão você não pode bloquear.', '@Quem tem {o:rei} não pode raspar o cofre. Se tentar e alguém duvidar, perde {o:rei}.'],
   vaqueiro: ['As 3 moedas são pagas na hora de declarar.', 'Se duvidarem e você não tiver {o:vaqueiro}, as 3 moedas voltam e você perde um aliado.', 'Se o alvo duvidar e você provar que tem {o:vaqueiro}, ele perde um aliado pela dúvida. Se ainda restar outro, pode bloquear com {o:rendeira} ou perde esse também.', 'O alvo escolhe qual aliado perde.', '@Não vale contra alguém do seu cordão.'],
-  lampiao: ['Só o alvo pode bloquear, declarando {lampiao}, {poeta} ou {mascarado}, conforme as cartas em jogo.', 'Não dá para escolher um alvo sem moedas.', '{O:lampiao} também defende: quando tentam o Roubo contra você, declare que tem um.', '@Não vale contra alguém do seu cordão.'],
+  lampiao: ['Só o alvo pode bloquear, declarando {lampiao}, {poeta} ou {mascarado}, conforme as cartas em jogo.', 'Se o alvo duvidar e você provar que tem a carta, ele perde um aliado e entrega as 2 moedas, sem poder bloquear.', 'Não dá para escolher um alvo sem moedas.', '{O:lampiao} também defende: quando tentam o Roubo contra você, declare que tem um.', '@Não vale contra alguém do seu cordão.'],
   poeta: ['Ninguém bloqueia a Troca, mas podem duvidar dela.', 'Você pode ficar com as cartas que já tinha, sem trocar nada.', 'Com um aliado só, você olha 3 cartas e fica com 1.', 'As cartas devolvidas voltam ao monte, que é embaralhado.'],
   rendeira: ['Só vale quando o alvo da Emboscada é você.', 'Se o bloqueio passar, quem jogou a Emboscada perde as 3 moedas.', 'Qualquer jogador pode duvidar desse bloqueio.', 'Se for blefe e duvidarem, você perde um aliado pela mentira e outro pela Emboscada. Com dois aliados, isso tira você da partida.'],
   mascarado: ['Troca simples e Espiar não podem ser bloqueados, só duvidados.', 'Em Espiar, só você vê a carta. A mesa fica sabendo apenas se ela foi trocada.', 'Se mandar trocar, a carta volta ao monte e o alvo compra outra.', '@Espiar não vale contra alguém do seu cordão.']
@@ -80,11 +80,12 @@ const regras = () => troca(`
 <section><h3>Básico ou Completo</h3><table><tr><th></th><th>Básico</th><th>Completo</th></tr>
 <tr><td>Jogadores</td><td>2 a 6</td><td>2 a 10</td></tr>
 <tr><td>Aliados</td><td>{rei}, {lampiao}, {vaqueiro}, {poeta} e {rendeira}</td><td>{O:mascarado} entra no lugar d{o:poeta}</td></tr>
-<tr><td>Cordões (religião), cofre e troca de lado</td><td>Sim</td><td>Sim</td></tr></table>
-<p class="nota">No Completo, o anfitrião pode desligar {o:mascarado} antes de começar. Com 3 pessoas, um bot entra como 4º jogador, para os lados ficarem 2 contra 2. Se chegar mais gente, ele dá o lugar.</p></section>
+<tr><td>Cordões (religião), cofre e troca de lado</td><td>Com 4 ou mais</td><td>Com 4 ou mais</td></tr></table>
+<p class="nota">No Completo, o anfitrião pode desligar {o:mascarado} antes de começar. Com menos de 4 na mesa, contando os bots, não há religião nem cofre, e todos se atacam.</p></section>
 <section><h3>Preparação</h3><ul>
 <li>Cada jogador recebe 2 cartas e 2 moedas. Com apenas 2 jogadores, quem começa recebe 1 moeda.</li>
-<li>O baralho tem 3 cópias de cada aliado até 6 jogadores, 4 cópias com 7 ou 8 e 5 cópias com 9 ou 10.</li>
+<li>O baralho tem 5 cartas de cada aliado, 25 no total.</li>
+<li>Aliado perdido fica virado para cima na mesa e não volta ao baralho. Carta trocada ou mostrada para provar volta ao baralho, que é embaralhado.</li>
 <li>A primeira partida começa com um jogador sorteado. Nas seguintes, começa quem venceu a anterior. Se o vencedor não estiver mais na sala, há novo sorteio. A vez segue o sentido horário.</li></ul></section>
 <section><h3>Na sua vez, escolha uma jogada</h3><p>Você pode declarar qualquer aliado, mesmo sem ter a carta.</p>
 <table><tr><th>Jogada</th><th>Efeito</th><th>Quem bloqueia</th></tr>
@@ -100,10 +101,11 @@ const regras = () => troca(`
 <li>Se era verdade, quem duvidou perde um aliado. A carta mostrada volta ao monte, que é embaralhado, e o dono compra outra. A jogada continua.</li>
 <li>Quem perde um aliado escolhe qual das suas cartas revela.</li></ul></section>
 <section><h3>Bloquear</h3><ul>
-<li>As dúvidas vêm antes dos bloqueios. O alvo ainda pode bloquear depois que uma dúvida falha.</li>
+<li>As dúvidas vêm antes dos bloqueios. O alvo ainda pode bloquear depois que uma dúvida falha, menos no Roubo em que ele mesmo duvidou.</li>
+<li><b>Roubo:</b> se o alvo duvida e quem jogou tem mesmo a carta, o alvo perde um aliado e também entrega as 2 moedas.</li>
 <li>A Ajuda pode ser bloqueada por qualquer um. Emboscada e Roubo, só pelo alvo.</li>
 <li>Bloqueio também pode ser blefe, e também pode ser duvidado. Emboscada bloqueada não devolve as moedas.</li></ul></section>
-<section><h3>Cordões (religião)</h3><p>A mesa se divide entre Cordão Azul e Cordão Encarnado. O lado de cada um fica visível para todos.</p><ul>
+<section><h3>Cordões (religião)</h3><p>A mesa se divide entre Cordão Azul e Cordão Encarnado. O lado de cada um fica visível para todos. Vale com 4 ou mais jogadores, contando os bots. Com 2 ou 3, todos se atacam.</p><ul>
 <li>Os lados se alternam em volta da mesa no começo.</li>
 <li>Você não pode dar Golpe, Emboscada, Roubo ou Espiar em alguém do seu cordão, nem bloquear a Ajuda dele. Duvidar é sempre permitido.</li>
 <li>Quando todos os que restam estão do mesmo lado, as restrições acabam.</li>

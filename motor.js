@@ -43,12 +43,14 @@ const vivo = j => j.cartas.some(c => !c.fora);
 const vivos = s => s.jog.filter(vivo);
 const ocultas = j => j.cartas.filter(c => !c.fora);
 const papeisEmJogo = op => ['rei', 'vaqueiro', 'lampiao', op.mascarado ? 'mascarado' : 'poeta', 'rendeira'];
-const copias = n => n <= 6 ? 3 : n <= 8 ? 4 : 5;
+const COPIAS = 5;          // cartas de cada aliado no baralho
+const MIN_LADOS = 4;       // com menos gente não há religião: todos se atacam
 
 /* jogadores: [{id,nome,av,bot,nivel}] já na ordem da mesa */
 function nova(jogadores, op, inicioId) {
   if (jogadores.length < 2 || jogadores.length > 10) throw new Error('A mesa precisa de 2 a 10 jogadores.');
-  const papeis = papeisEmJogo(op), k = copias(jogadores.length), monte = [];
+  op = Object.assign({}, op, { reforma: !!op.reforma && jogadores.length >= MIN_LADOS });
+  const papeis = papeisEmJogo(op), k = COPIAS, monte = [];
   papeis.forEach(p => { for (let i = 0; i < k; i++) monte.push(p); });
   embaralha(monte);
   let ini = jogadores.findIndex(j => j.id === inicioId);
@@ -228,6 +230,8 @@ function duvida(s, quem, de, papel, onde) {
     provas.forEach(c => { c.p = s.monte.pop(); });
     if (sem) delete s.decl[de]; else if (s.decl[de]) delete s.decl[de][papel];
     p.perde = { j: quem, pq: 'duvida', prox: onde === 'acao' ? 'bloqueio' : 'fimBloq' };
+    // regra da casa: no Roubo, o alvo que duvida e erra entrega as 2 moedas e ainda perde um aliado, sem poder bloquear
+    if (onde === 'acao' && p.ac === 'lacada' && quem === p.alvo) { toma(s); p.perde.prox = 'fim'; }
   } else {
     reg(s, 'blefe', { j: de, p: papel });
     if (s.decl[de]) delete s.decl[de][papel];
@@ -266,6 +270,7 @@ function segue(s, prox) {
   if (prox === 'fimBloq') reg(s, 'bloqueado', { j: s.pend.bloq.j, ac: s.pend.ac });
   fimVez(s);
 }
+function toma(s) { const p = s.pend, eu = J(s, p.ator), al = J(s, p.alvo), q = Math.min(2, al.moedas); al.moedas -= q; eu.moedas += q; reg(s, 'tomou', { j: p.ator, a: p.alvo, q }); }
 function resolve(s) {
   const p = s.pend, eu = J(s, p.ator), al = p.alvo && J(s, p.alvo);
   if (al && !vivo(al)) return fimVez(s);
@@ -275,7 +280,7 @@ function resolve(s) {
     case 'ajuda': ganha(2); break;
     case 'tributo': ganha(3); break;
     case 'golpe': case 'emboscada': p.perde = { j: p.alvo, pq: p.ac, prox: 'fim' }; return pedePerda(s);
-    case 'lacada': { const q = Math.min(2, al.moedas); al.moedas -= q; eu.moedas += q; reg(s, 'tomou', { j: p.ator, a: p.alvo, q }); break; }
+    case 'lacada': toma(s); break;
     case 'barganha': case 'remexer':
       p.opcoes = ocultas(eu).map(c => c.p);
       for (let i = 0; i < (p.ac === 'barganha' ? 2 : 1); i++) if (s.monte.length) p.opcoes.push(s.monte.pop());
@@ -330,6 +335,6 @@ function visao(s, id) {
   if (s.fase === 'acao' && s.vez === id) v.acoes = acoesDe(s, id);
   return v;
 }
-const api = { PAPEIS, ACOES, CORDOES, HOSTIS, nova, jogar, visao, automatico, esperando, vivo, copias, sorteio, embaralha };
+const api = { PAPEIS, ACOES, CORDOES, HOSTIS, nova, jogar, visao, automatico, esperando, vivo, COPIAS, sorteio, embaralha };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Motor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

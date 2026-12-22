@@ -113,7 +113,6 @@ class Anfitriao {
         j.nome = this.nomeLivre(o.nome, j.id); j.av = String(o.av).slice(0, 20);
         if (j.saiu) { j.saiu = false; const g = this.noJogo(j.id); if (g) g.bot = false; }
       } else {
-        this.dispensaVaga(1);
         if (this.d.jog.length >= this.limite()) return this.responde(m.i, k, { t: 'cheia', n: this.limite() });
         this.d.jog.push({ id: m.i, pub: m.p, nome: this.nomeLivre(o.nome), av: String(o.av).slice(0, 20) });
         this.sistema(this.d.jog[this.d.jog.length - 1].nome + ' entrou na sala.');
@@ -166,11 +165,10 @@ class Anfitriao {
           if (!c && d.jog.length > 6) return { erro: 'O Básico vai até 6 jogadores. Tire alguém da mesa antes de mudar.' };
           Object.assign(d.op, { modo: c ? 'completo' : 'basico', mascarado: c });
         } else Object.assign(d.op, o.op);
-        d.op.reforma = true;   // os lados valem nos dois modos
+        d.op.reforma = true;   // a religião vale nos dois modos, com 4 ou mais na mesa
         break;
       case 'bot': {
         if (this.emJogo()) return erroJ();
-        this.dispensaVaga(1);
         if (d.jog.length >= this.limite()) return { erro: d.op.modo === 'basico' ? 'O Básico vai até 6 jogadores. Mude para o Completo para chamar mais gente.' : 'A mesa já tem 10 lugares ocupados.' };
         this.poeBot(o.nivel); break;
       }
@@ -186,27 +184,16 @@ class Anfitriao {
     }
     this.muda(); return {};
   }
-  poeBot(nivel, vaga) {
+  poeBot(nivel) {
     const d = this.d, livres = Bots.GENTE.filter(g => !d.jog.some(j => j.nome === g.nome));
     const semAv = livres.filter(g => !d.jog.some(j => j.av === g.av)), g = Motor.embaralha((semAv.length ? semAv : livres).slice())[0];
-    const b = { id: 'b' + aleat(8), nome: g.nome, av: g.av, bot: true, nivel }; if (vaga) b.vaga = true;
-    d.jog.push(b); return b;
-  }
-  /* o bot que entrou só para completar 4 dá o lugar quando chega mais gente */
-  dispensaVaga(chegando) {
-    const d = this.d; if (this.emJogo() || !d.jog.some(j => j.vaga)) return;
-    if (d.jog.filter(j => !j.vaga).length + chegando >= 4) d.jog = d.jog.filter(j => !j.vaga);
+    d.jog.push({ id: 'b' + aleat(8), nome: g.nome, av: g.av, bot: true, nivel });
   }
   /* começa com todos da sala ou só com quem aceitou na fila; os outros assistem */
   comeca(ids) {
     const d = this.d; d.jog = d.jog.filter(j => !j.saiu);
-    let q = d.jog.filter(j => !ids || ids.includes(j.id));
-    if (q.filter(j => !j.vaga).length >= 4) { d.jog = d.jog.filter(j => !j.vaga); q = q.filter(j => !j.vaga); }
+    const q = d.jog.filter(j => !ids || ids.includes(j.id));
     if (q.length < 2) return { erro: 'Convide alguém ou inclua um bot para começar.' };
-    if (q.length === 3) {   // com 3, um bot completa a mesa e os lados ficam 2 contra 2
-      const nv = q.find(j => j.bot), b = this.poeBot(nv ? nv.nivel : 'medio', true); q.push(b);
-      this.sistema(b.nome + ' (bot) completou a mesa como 4º jogador.');
-    }
     d.fila = null; d.partida++; d.s = Motor.nova(q, { mascarado: !!d.op.mascarado, reforma: !!d.op.reforma }, d.ultVenc);
     this.lidoHist = 0; this.plano = {}; this.janela = null; return {};
   }

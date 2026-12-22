@@ -198,3 +198,19 @@ body{transition:background .3s}.temas{border:0;padding:0;min-width:0}.temas lege
 .topo .conv{background:var(--ouro);color:var(--tinta);border-radius:6px;padding:4px 9px}.topo .conv:hover{color:var(--tinta)}.topo .conv i{top:-5px;right:-5px}
 .ultima u{font-weight:800;color:var(--ouro);text-underline-offset:3px;margin-right:4px}
 @media (max-width:380px){.topo button{padding:4px 4px}.topo .conv{padding:4px 7px}}
+
+/* quem bloqueou e quem duvidou */
+#flash>div.quem{max-width:min(440px,94vw);width:max-content;min-width:300px;padding:18px 16px;gap:10px;font-size:20px}#flash .q-bloq{background:#cfe0ff}#flash .q-duv{background:#ffe08a}
+.duelo{display:flex;align-items:center;justify-content:center;gap:12px}.duelo figure{margin:0;width:84px;display:grid;justify-items:center;gap:4px;font-size:15px}.duelo figure.fez{width:112px;font-size:19px;font-weight:800}.duelo figcaption{max-width:100%;overflow-wrap:anywhere;line-height:1.1}
+#flash .duelo img{width:66px;border-radius:50%;border:5px solid var(--tinta);background:var(--tinta)}#flash .duelo .fez img{width:104px;border-width:7px}#flash .duelo .c-azul img{border-color:#1f5fc0}#flash .duelo .c-encarnado img{border-color:#cf2a14}
+#flash .quem strong{font-size:40px}#flash .q-bloq strong{color:#1f5fc0}
+.prova{display:flex;align-items:center;gap:10px;text-align:left;background:#fffdf6;border:var(--b);border-radius:8px;padding:7px 12px;font-size:16px;line-height:1.2}#flash .prova img{width:44px;border-radius:4px}.prova b{font-weight:800}.prova.v{background:#bfeac6}.prova.f{background:#ffc4b3}.prova.v>span>b:first-child,.prova.f>span>b:first-child{font:400 25px/1 Rakkas,serif}
+.selo.duv{background:var(--ouro);padding:5px 8px}.selo.duv,.selo.bloq{font-size:15px}
+.feito{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.feito>span{display:flex;align-items:center;gap:7px;border:2px solid var(--tinta);border-radius:20px;padding:2px 12px 2px 3px;font-size:16px;line-height:1.15}.feito img{width:28px;border-radius:50%;flex:none}.feito .duv{background:#ffe08a}.feito .bloq{background:#cfe0ff}
+@media (max-width:760px){#flash .duelo .fez img{width:86px}#flash .quem strong{font-size:32px}.duelo{gap:7px}.duelo figure{width:72px}.duelo figure.fez{width:94px}.selo.duv,.selo.bloq{font-size:12.5px}.feito>span{font-size:14.5px}}
+@media (min-width:761px){.lugar.alto .selo{top:14px;right:auto;left:calc(50% + 30px);width:max-content}}
+
+/* religião: aviso no lobby e no começo da partida */
+.avrel{display:flex;align-items:center;gap:7px;border:2px solid var(--tinta);border-radius:8px;padding:8px 11px;line-height:1.2;background:var(--papel2)}.avrel svg{width:30px;height:30px;padding:4px;border-radius:50%;background:#1f5fc0;flex:none}.avrel svg+svg{background:#cf2a14}.avrel.tem{background:#fffdf6}
+#flash .lem{max-width:min(360px,92vw);font-size:20px}#flash .lem svg{width:84px;height:84px}
+.livre{margin-top:9px}@media (min-width:761px){.livre{margin-top:0}}

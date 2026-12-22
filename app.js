@@ -96,7 +96,7 @@ document.addEventListener('click', ev => { if (ev.target.closest('[data-cheia]')
 ['apple-mobile-web-app-capable', 'mobile-web-app-capable'].forEach(n => { const m = document.createElement('meta'); m.name = n; m.content = 'yes'; document.head.append(m); });
 
 /* ================= entrada ================= */
-const MODOS = { basico: ['Básico', '2 a 6 jogadores, 5 aliados, com religião (Azul e Encarnado) e cofre.'], completo: ['Completo', '2 a 10 jogadores, com religião, cofre e ' + PAPEIS.mascarado.nome + '.'] };
+const MODOS = { basico: ['Básico', '2 a 6 jogadores, 5 aliados, com religião e cofre a partir de 4 na mesa.'], completo: ['Completo', '2 a 10 jogadores, com ' + PAPEIS.mascarado.nome + ', e religião e cofre a partir de 4 na mesa.'] };
 const modosHtml = (m, trava) => `<fieldset class="modos" ${trava ? 'disabled' : ''}><legend>Tipo de jogo</legend>${Object.keys(MODOS).map(k => `<label><input type="radio" name="modo" value="${k}" ${m === k ? 'checked' : ''}><span><b>${MODOS[k][0]}</b><small>${MODOS[k][1]}</small></span></label>`).join('')}</fieldset>`;
 function telaInicio(msg) {
   Musica.pede(null); vezDeJogar(false); Midia.encerra();
@@ -160,10 +160,15 @@ function chegou(n, s) {
   if (g) {
     const ult = histAll.length ? histAll[histAll.length - 1].n : 0;
     const novos = g.hist.filter(h => h.n > ult); histAll.push(...novos);
-    novos.filter(h => h.n > vistoN).forEach(h => {
-      if (h.t === 'inicio') flash([], Textos.hist(h, g.jog), 'bom', h.pq === 'venc' ? 'Começa!' : 'Sorteio!');
-      if (h.t === 'provou') flash(h.p === 'semrei' ? h.v : [h.p], Textos.hist(h, g.jog), 'bom');
-      if (h.t === 'blefe') flash([], Textos.hist(h, g.jog), 'ruim', 'Blefe!');
+    novos.filter(h => h.n > vistoN).forEach((h, i, l) => {
+      if (h.t === 'inicio') {
+        flash([], Textos.hist(h, g.jog), 'bom', h.pq === 'venc' ? 'Começa!' : 'Sorteio!');
+        const m = g.jog.find(j => j.id === n.eu), c = m && m.cordao;
+        if (c) flash([], '', 'lem f-' + c, `${LADO[c]}<strong>Você é ${NC[c]}</strong><p>Ataque quem é <b>${NC[c === 'azul' ? 'encarnado' : 'azul']}</b>. Quem é ${NC[c]} está do seu lado.</p>`, 2600);
+        else if (m) flash([], '', 'lem bom', '<strong>Sem religião</strong><p>Com menos de 4 na mesa, todos se atacam.</p>', 2200);
+      }
+      if (h.t === 'bloqueio') flash([], '', 'quem q-bloq', cenaBloqueio(h, g), 2200);
+      if (h.t === 'duvida') flash([], '', 'quem q-duv', cenaDuvida(h, l[i + 1], g, l[i + 2]), 3000);
       if (h.t === 'virou') flash([], Textos.hist(h, g.jog), 'f-' + h.c, NC[h.c]);
       if (h.t === 'perdeu') flash([h.p], Textos.hist(h, g.jog), 'ruim');
     });
@@ -187,11 +192,25 @@ function trilha(g) {
   if (g.fase === 'acao') tenso = g.jog.find(j => j.id === g.vez).moedas >= 10 ? g.vez : null;
   return tenso && tenso === g.vez ? 'suspense' : 'baiao';
 }
-function flash(ps, t, cl, tit) { flashFila.push({ ps, t, cl, tit }); if (!flashOn) proxFlash(); }
+/* quem bloqueou e quem duvidou: rosto, nome e contra quem */
+const pessoa = (id, g, cl) => { const j = g.jog.find(x => x.id === id); return `<figure class="${cl || ''} ${j.cordao ? 'c-' + j.cordao : ''}"><img src="${av(j.av)}" alt=""><figcaption>${esc(j.nome)}${id === e.eu ? ' (você)' : ''}</figcaption></figure>`; };
+const nomeDe = (id, g) => esc((g.jog.find(x => x.id === id) || {}).nome);
+const cenaBloqueio = (h, g) => `<div class="duelo">${pessoa(h.j, g, 'fez')}<strong>Bloqueou!</strong>${pessoa(h.a, g)}</div><p><b>${nomeDe(h.j, g)}</b> bloqueou ${h.ac === 'lacada' ? 'o' : 'a'} ${ACOES[h.ac].nome} de <b>${nomeDe(h.a, g)}</b></p><div class="prova"><img src="${carta(h.p)}" alt=""><span>Diz ter<br><b>${PAPEIS[h.p].nome}</b></span></div>`;
+function cenaDuvida(h, r, g, x) {
+  const ok = r && r.t === 'provou', fim = r && (ok || r.t === 'blefe'), p = h.p === 'semrei' ? 'rei' : h.p;
+  return `<div class="duelo">${pessoa(h.j, g, 'fez')}<strong>Duvidou!</strong>${pessoa(h.a, g)}</div><p><b>${nomeDe(h.j, g)}</b> duvidou de <b>${nomeDe(h.a, g)}</b></p>${fim ? `<div class="prova ${ok ? 'v' : 'f'}">${h.p === 'semrei' && ok ? '' : `<img src="${carta(p)}" alt="">`}<span><b>${ok ? 'Era verdade!' : 'Era blefe!'}</b><br>${Textos.hist(r, g.jog).replace(' Era blefe.', '')}<br><b>${nomeDe(ok ? h.j : h.a, g)}</b> perde um aliado${x && x.t === 'tomou' ? ` e entrega ${Textos.moedas(x.q)}` : ''}.</span></div>` : ''}`;
+}
+/* bloqueios e dúvidas da jogada atual, até alguém declarar a próxima */
+function disputas() { const l = []; for (let i = histAll.length - 1; i >= 0 && histAll[i].t !== 'acao' && histAll[i].t !== 'inicio'; i--) if (histAll[i].t === 'bloqueio' || histAll[i].t === 'duvida') l.unshift([histAll[i], histAll[i + 1]]); return l; }
+function feitoHtml(g) {
+  const l = disputas(); if (!l.length) return '';
+  return `<div class="feito">${l.map(([h, r]) => `<span class="${h.t === 'duvida' ? 'duv' : 'bloq'}"><img src="${av(g.jog.find(j => j.id === h.j).av)}" alt=""><span><b>${nomeDe(h.j, g)}</b> ${h.t === 'duvida' ? `duvidou de <b>${nomeDe(h.a, g)}</b>${r && r.t === 'blefe' ? ', era blefe' : r && r.t === 'provou' ? ', era verdade' : ''}` : `bloqueou <b>${nomeDe(h.a, g)}</b> com ${PAPEIS[h.p].nome}`}</span></span>`).join('')}</div>`;
+}
+function flash(ps, t, cl, tit, ms) { flashFila.push({ ps, t, cl, tit, ms }); if (!flashOn) proxFlash(); }
 function proxFlash() {
   const f = flashFila.shift(), el = $('#flash'); if (!f) { flashOn = false; el.className = ''; el.innerHTML = ''; return; }
-  flashOn = true; el.innerHTML = `<div class="${f.cl}">${f.ps.map(p => `<img src="${carta(p)}" alt="${PAPEIS[p].nome}">`).join('')}${f.tit ? `<strong>${f.tit}</strong>` : ''}<p>${f.t}</p></div>`; el.className = 'on';
-  setTimeout(proxFlash, flashFila.length > 2 ? 1000 : 1700);
+  flashOn = true; el.innerHTML = `<div class="${f.cl}">${f.ps.map(p => `<img src="${carta(p)}" alt="${PAPEIS[p].nome}">`).join('')}${f.ms ? f.tit : (f.tit ? `<strong>${f.tit}</strong>` : '') + `<p>${f.t}</p>`}</div>`; el.className = 'on';
+  setTimeout(proxFlash, f.ms || (flashFila.length > 2 ? 1000 : 1700));
 }
 
 /* ================= desenho ================= */
@@ -247,7 +266,7 @@ function telaSala() {
   const d = sala.souDono, o = e.op;
   const chave = (k, t, s) => `<label class="op"><input type="checkbox" data-op="${k}" ${o[k] ? 'checked' : ''} ${d ? '' : 'disabled'}><span><b>${t}</b><small>${s}</small></span></label>`;
   return `<main class="sala"><section class="papel">${convite()}</section>
-  <section class="papel"><h2>Na mesa <small>${e.jog.length} de ${o.modo === 'basico' ? 6 : 10}</small></h2>${listaJog()}<div class="linha">${midiaBt('cam', 1)}${midiaBt('mic', 1)}${cheiaBt('bt ch', 1)}</div><p class="dica">${quemAbre()}</p>${e.jog.length === 3 ? '<p class="dica"><b>Com 3 na mesa, um bot entra como 4º jogador.</b></p>' : ''}
+  <section class="papel"><h2>Na mesa <small>${e.jog.length} de ${o.modo === 'basico' ? 6 : 10}</small></h2>${listaJog()}<div class="linha">${midiaBt('cam', 1)}${midiaBt('mic', 1)}${cheiaBt('bt ch', 1)}</div><p class="dica">${quemAbre()}</p><p class="avrel ${e.jog.length >= 4 ? 'tem' : ''}">${e.jog.length >= 4 ? `${LADO.azul}${LADO.encarnado}<span><b>Com religião:</b> Azul contra Encarnado.</span>` : '<span><b>Sem religião:</b> com menos de 4 na mesa, todos se atacam. Inclua um bot para chegar a 4.</span>'}</p>
    ${d ? `<div class="linha bots"><span>Incluir bot</span>${Object.keys(Bots.NIVEIS).map(k => `<button class="bt" data-bot="${k}">${Bots.NIVEIS[k].nome}</button>`).join('')}</div>
    <button class="bt forte" data-a="comecar" ${e.jog.length < 2 ? 'disabled' : ''}>Começar partida</button>${e.jog.length < 2 ? '<p class="dica">Convide alguém ou inclua um bot para começar.</p>' : ''}` : '<p class="dica">O anfitrião começa a partida quando todos estiverem prontos.</p>'}</section>
   <section class="papel"><h2>Regras da mesa</h2>${modosHtml(o.modo, !d)}${mesasHtml(!d)}${o.modo === 'basico' ? '' : chave('mascarado', PAPEIS.mascarado.nome + ' no lugar d' + Textos.oa('poeta'), 'Pode espiar a carta de um adversário')}${chave('conversa', 'Bots conversam', 'Eles comentam as jogadas e respondem no chat')}
@@ -273,7 +292,7 @@ function lugares(n) { // posições em volta da mesa, no sentido horário a part
 /* símbolo de cada lado, para reconhecer também sem depender da cor: lua no Azul, sol no Encarnado */
 const LADO = { azul: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A9 9 0 1 1 10.5 3a7.2 7.2 0 0 0 9.5 11.5Z" fill="#fff"/></svg>', encarnado: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#fff"/><path d="M12 1.5v3.6M12 18.9v3.6M1.5 12h3.6M18.9 12h3.6M4.6 4.6l2.5 2.5M16.9 16.9l2.5 2.5M19.4 4.6l-2.5 2.5M7.1 16.9l-2.5 2.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>' };
 const fita = c => `<em class="fita">${LADO[c]}<span>${NC[c]}</span></em>`;
-const ladosHtml = g => { if (!g.op.reforma) return ''; const v = g.jog.filter(j => j.vivo), q = c => v.filter(j => j.cordao === c).length, a = q('azul'), n = q('encarnado');
+const ladosHtml = g => { if (!g.op.reforma) return g.fase === 'fim' ? '' : '<p class="livre">Sem religião: todos se atacam</p>'; const v = g.jog.filter(j => j.vivo), q = c => v.filter(j => j.cordao === c).length, a = q('azul'), n = q('encarnado');
   return `<div class="lados" title="Jogadores vivos em cada lado"><span class="l-azul">${LADO.azul}<b>${a}</b><small>Azul</small></span><span class="l-encarnado">${LADO.encarnado}<b>${n}</b><small>Encarnado</small></span></div>${g.fase !== 'fim' && (!a || !n) ? '<p class="livre">Todos do mesmo lado: vale atacar qualquer um</p>' : ''}`; };
 /* moedas de cada jogador, desenhadas uma a uma na mesa (até 12; o número mostra o total) */
 const pilha = n => n ? `<span class="pilha" aria-hidden="true">${'<i></i>'.repeat(Math.min(n, 12))}</span>` : '';
@@ -286,8 +305,9 @@ function balao(id) {
   return Date.now() < fim ? `<q class="bal ${passou < 350 ? 'novo' : ''}" data-fim="${fim}"><span>${esc(c.m)}</span></q>` : '';
 }
 function selo(id, g) {
-  const p = g.pend; if (!p) return '';
-  if (p.bloq && p.bloq.j === id) return `<span class="selo bloq"><img src="${carta(p.bloq.p)}" alt="">Bloqueia</span>`;
+  const p = g.pend, d = g.fase === 'fim' ? null : disputas().reverse().find(x => x[0].j === id);
+  if (d) return d[0].t === 'duvida' ? '<span class="selo duv">Duvidou</span>' : `<span class="selo bloq"><img src="${carta(d[0].p)}" alt="">Bloqueou</span>`;
+  if (!p) return '';
   if (p.ator === id && p.papel && p.papel !== 'semrei') return `<span class="selo"><img src="${carta(p.papel)}" alt="">${PAPEIS[p.papel].titulo}?</span>`;
   if (p.alvo === id) return '<span class="selo alvo">Alvo</span>';
   return '';
@@ -316,7 +336,7 @@ function telaMesa(g) {
      <div class="dados"><b>${esc(eu.nome)}</b><span class="din">${moeda}<b>${eu.moedas}</b></span>${eu.vivo ? pilha(eu.moedas) : ''}${eu.vivo && eu.moedas >= 10 && g.fase !== 'fim' ? '<span class="obriga">Golpe obrigatório</span>' : ''}${eu.vivo ? '' : '<small>Fora da partida</small>'}</div>
      <div class="mao">${eu.cartas.map((c, i) => { const cl = !c.fora && g.espera.includes(e.eu) && !ui.enviado && (g.fase === 'perde' || g.fase === 'mostra'), vb = !c.fora && viradas.includes(i);
        return `<div class="cx"><button class="crt ${c.fora ? 'fora' : ''} ${cl ? 'pede' : ''}" ${c.fora ? `data-ver="${c.p}"` : cl && !vb ? `data-carta="${i}"` : `data-vira="${i}" title="${vb ? 'Mostrar a carta' : 'Virar a carta para baixo'}"`}><img src="${carta(vb ? null : c.p)}" alt="${vb ? 'Carta virada para baixo' : PAPEIS[c.p].nome}">${c.fora ? '<i>Perdida</i>' : vb ? tampada : funcao(c.p)}</button>${vb ? '' : info(c.p)}</div>`; }).join('')}</div>${selo(eu.id, g)}</section>` : '<section class="eu"><p>Você está assistindo. No fim desta partida, escolha se joga a próxima.</p></section>'}
-   <section class="doca"><div class="tempo"><i></i></div>${doca(g, eu)}</section>
+   <section class="doca"><div class="tempo"><i></i></div>${g.fase === 'fim' ? '' : feitoHtml(g)}${doca(g, eu)}</section>
   </main>
   <aside class="lado"><header><h2>Jogadas</h2><button class="bt so-cel" data-a="lado">Fechar</button></header>
    <ol class="hist">${histLista(g)}</ol><h2>Conversa</h2>${chatHtml()}</aside></div>`;
@@ -457,7 +477,7 @@ document.addEventListener('click', ev => {
   if (D.carta) return joga({ t: g.fase === 'perde' ? 'perder' : 'mostrar', i: +D.carta });
   if (D.esp) return joga({ t: 'decidir', troca: D.esp === '1' });
   if (D.opCarta) { const i = +D.opCarta, q = g.jog.find(j => j.id === e.eu).cartas.filter(c => !c.fora).length; if (ui.sel.includes(i)) ui.sel = ui.sel.filter(x => x !== i); else { ui.sel.push(i); if (ui.sel.length > q) ui.sel.shift(); } return desenha(); }
-  if (D.ver) return abre('Carta ' + PAPEIS[D.ver].nome, Textos.ficha(D.ver, e.op));
+  if (D.ver) return abre('Carta ' + PAPEIS[D.ver].nome, Textos.ficha(D.ver, g ? g.op : e.op));
   if (D.denovo) { const v = D.denovo === '1'; if (e.fila) e.fila.r[e.eu] = v; sala.enviar({ t: 'denovo', v, pt: e.partida }); return desenha(); }
   if (D.bot) return sala.enviar({ t: 'bot', nivel: D.bot });
   if (D.tirar) { sala.enviar({ t: 'tirar', id: D.tirar }); if ($('#janela').open) abreConvite(); return; }
