@@ -47,14 +47,50 @@ class Canal {
 }
 const limpaNome = n => String(n || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14) || 'Jogador';
 
+/* ======================= RANK GERAL =======================
+   Guarda o resultado de cada sala: { sala: { t, j: { id: [nome, personagem, vitórias, partidas] } } }.
+   Cada aparelho tem o seu e, ao entrar em uma sala, todos juntam o que sabem. A mesma sala nunca conta duas vezes:
+   para cada pessoa vale o registro com mais partidas. Bots ficam de fora. */
+const Geral = {
+  le() { const g = guarda.get('cdb-geral'); return g && typeof g === 'object' && !Array.isArray(g) ? g : {}; },
+  junta(novo) {
+    if (!novo || typeof novo !== 'object') return false;
+    const g = this.le(); let mudou = false;
+    Object.keys(novo).slice(0, 400).forEach(c => {
+      const n = novo[c]; if (!/^[A-Z0-9]{4,8}$/.test(c) || !n || !n.j || typeof n.j !== 'object') return;
+      Object.keys(n.j).slice(0, 60).forEach(id => {
+        const x = n.j[id]; if (!/^[hj][A-Za-z0-9]{4,16}$/.test(id) || !Array.isArray(x)) return;
+        const v = x[2], p = x[3]; if (!Number.isInteger(v) || !Number.isInteger(p) || v < 0 || p < 1 || v > p || p > 9999) return;
+        const s = g[c], a = s && s.j[id]; if (a && a[3] >= p) return;
+        (g[c] = s || { t: 0, j: {} }).j[id] = [limpaNome(x[0]), String(x[1]).replace(/\W/g, '').slice(0, 20), v, p];
+        g[c].t = Math.max(g[c].t, Math.min(Date.now(), +n.t || 0)); mudou = true;
+      });
+    });
+    if (mudou) guarda.set('cdb-geral', g);
+    return mudou;
+  },
+  daSala(cod, rank) { const j = {}; Object.keys(rank || {}).forEach(id => { const r = rank[id]; if (id[0] !== 'b' && r.p) j[id] = [r.nome, r.av, r.v, r.p]; }); return Object.keys(j).length ? this.junta({ [cod]: { t: Date.now(), j } }) : false; },
+  /* o que vai pela rede: as salas mais recentes */
+  recentes() { const g = this.le(), r = {}; Object.keys(g).sort((a, b) => g[b].t - g[a].t).slice(0, 100).forEach(c => { r[c] = g[c]; }); return r; },
+  /* soma por nome, sem diferenciar maiúsculas nem acentos */
+  lista() {
+    const g = this.le(), m = {};
+    Object.keys(g).sort((a, b) => g[a].t - g[b].t).forEach(c => Object.values(g[c].j).forEach(x => {
+      const k = x[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), r = m[k] = m[k] || { v: 0, p: 0 };
+      r.nome = x[0]; r.av = x[1]; r.v += x[2]; r.p += x[3];
+    }));
+    return Object.values(m).sort((a, b) => b.v - a.v || a.p - b.p || a.nome.localeCompare(b.nome));
+  }
+};
+
 /* ======================= ANFITRIÃO ======================= */
 class Anfitriao {
   static salva() { return guarda.get('cdb-sala-v2'); }
   static async cria(perfil, modo) {
     const k = await novaChave(), id = 'h' + aleat(8);
-    return new Anfitriao({ cod: aleat(6), chave: k, dono: id, jog: [{ id, nome: limpaNome(perfil.nome), av: perfil.av }], op: { modo: modo === 'completo' ? 'completo' : 'basico', mascarado: modo === 'completo', reforma: modo === 'completo', tempo: 40, conversa: true }, s: null, partida: 0, rank: {}, chat: [], v: 1 });
+    return new Anfitriao({ cod: aleat(6), chave: k, dono: id, jog: [{ id, nome: limpaNome(perfil.nome), av: perfil.av }], op: { modo: modo === 'completo' ? 'completo' : 'basico', mascarado: modo === 'completo', reforma: true, tempo: 40, conversa: true }, s: null, partida: 0, rank: {}, chat: [], v: 1 });
   }
-  constructor(d) { this.d = d; if (!d.op.modo) d.op.modo = 'completo'; d.jog.forEach(j => { j.cam = j.mic = false; }); this.eu = d.dono; this.souDono = true; this.vivos = {}; this.chaves = {}; this.feitos = new Set(); this.plano = {}; this.ouvintes = []; this.ia = guarda.get('cdb-ia') || null; this.iaErro = ''; this.ultFala = 0; this.ultTick = Date.now(); this.lidoHist = d.s ? d.s.hn : 0; this.ligados = 0; }
+  constructor(d) { this.d = d; if (!d.op.modo) d.op.modo = 'completo'; d.op.reforma = true; if (d.s && d.s.fase === 'fim') this.abreFila(d.fila && d.fila.r); d.jog.forEach(j => { j.cam = j.mic = false; }); this.eu = d.dono; this.souDono = true; this.vivos = {}; this.chaves = {}; this.feitos = new Set(); this.plano = {}; this.ouvintes = []; this.ia = guarda.get('cdb-ia') || null; this.iaErro = ''; this.ultFala = 0; this.ultTick = Date.now(); this.lidoHist = d.s ? d.s.hn : 0; this.ligados = 0; }
   async liga() {
     this.base = await topico(this.d.cod);
     this.canal = new Canal(this.base + '/h', m => this.recebe(m), n => { this.ligados = n; this.avisa(); });
@@ -77,6 +113,7 @@ class Anfitriao {
         j.nome = this.nomeLivre(o.nome, j.id); j.av = String(o.av).slice(0, 20);
         if (j.saiu) { j.saiu = false; const g = this.noJogo(j.id); if (g) g.bot = false; }
       } else {
+        this.dispensaVaga(1);
         if (this.d.jog.length >= this.limite()) return this.responde(m.i, k, { t: 'cheia', n: this.limite() });
         this.d.jog.push({ id: m.i, pub: m.p, nome: this.nomeLivre(o.nome), av: String(o.av).slice(0, 20) });
         this.sistema(this.d.jog[this.d.jog.length - 1].nome + ' entrou na sala.');
@@ -107,6 +144,12 @@ class Anfitriao {
       }
       case 'chat': { const m = String(o.m || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (m) { this.fala(id, m); this.botsOuvem(id, m); } return {}; }
       case 'sair': this.tira(id, true); return {};
+      case 'geral': {   // junta o rank que a pessoa trouxe e devolve o de todos
+        const mudou = Geral.junta(o.g), g = Geral.recentes();
+        d.jog.forEach(j => { if (!j.bot && !j.saiu && j.id !== this.eu && (mudou ? this.vivos[j.id] : j.id === id)) this.chaveDe(j.pub).then(k => this.responde(j.id, k, { t: 'geral', g })); });
+        return {};
+      }
+      case 'denovo': if (d.fila && o.pt === d.partida && d.jog.some(j => j.id === id)) { d.fila.r[id] = !!o.v; this.muda(); } return {};
       case 'midia': { const j = d.jog.find(x => x.id === id); if (j && !j.bot) { j.cam = !!o.cam; j.mic = !!o.mic; this.muda(); } return {}; }
       case 'sinal': {
         const j = d.jog.find(x => x.id === o.para); if (!j || j.bot || j.id === id || JSON.stringify(o.d || '').length > 30000) return {};
@@ -121,30 +164,66 @@ class Anfitriao {
         if (o.op.modo) {
           const c = o.op.modo === 'completo';
           if (!c && d.jog.length > 6) return { erro: 'O Básico vai até 6 jogadores. Tire alguém da mesa antes de mudar.' };
-          Object.assign(d.op, { modo: c ? 'completo' : 'basico', reforma: c, mascarado: c });
+          Object.assign(d.op, { modo: c ? 'completo' : 'basico', mascarado: c });
         } else Object.assign(d.op, o.op);
+        d.op.reforma = true;   // os lados valem nos dois modos
         break;
       case 'bot': {
         if (this.emJogo()) return erroJ();
+        this.dispensaVaga(1);
         if (d.jog.length >= this.limite()) return { erro: d.op.modo === 'basico' ? 'O Básico vai até 6 jogadores. Mude para o Completo para chamar mais gente.' : 'A mesa já tem 10 lugares ocupados.' };
-        const livres = Bots.GENTE.filter(g => !d.jog.some(j => j.nome === g.nome));
-        const semAv = livres.filter(g => !d.jog.some(j => j.av === g.av)), g = Motor.embaralha((semAv.length ? semAv : livres).slice())[0];
-        d.jog.push({ id: 'b' + aleat(8), nome: g.nome, av: g.av, bot: true, nivel: o.nivel }); break;
+        this.poeBot(o.nivel); break;
       }
       case 'nivel': { const j = d.jog.find(x => x.id === o.id); if (j) { j.nivel = o.nivel; const g = this.noJogo(j.id); if (g) g.nivel = o.nivel; } break; }
       case 'tirar': this.tira(o.id, false); return {};
       case 'comecar': {
         if (this.emJogo()) return erroJ();
-        d.jog = d.jog.filter(j => !j.saiu);
-        if (d.jog.length < 2) return { erro: 'Convide alguém ou inclua um bot para começar.' };
-        d.partida++; d.s = Motor.nova(d.jog, { mascarado: !!d.op.mascarado, reforma: !!d.op.reforma }, d.ultVenc);
-        this.lidoHist = 0; this.plano = {}; this.janela = null; break;
+        const r = this.comeca(); if (r.erro) return r; break;
       }
-      case 'sala': d.s = null; this.plano = {}; break;
+      case 'sala': d.s = null; d.fila = null; this.plano = {}; break;
       case 'ia': this.ia = o.ia; if (o.ia) guarda.set('cdb-ia', o.ia); else guarda.del('cdb-ia'); this.iaErro = ''; break;
       case 'zerar': d.rank = {}; break;
     }
     this.muda(); return {};
+  }
+  poeBot(nivel, vaga) {
+    const d = this.d, livres = Bots.GENTE.filter(g => !d.jog.some(j => j.nome === g.nome));
+    const semAv = livres.filter(g => !d.jog.some(j => j.av === g.av)), g = Motor.embaralha((semAv.length ? semAv : livres).slice())[0];
+    const b = { id: 'b' + aleat(8), nome: g.nome, av: g.av, bot: true, nivel }; if (vaga) b.vaga = true;
+    d.jog.push(b); return b;
+  }
+  /* o bot que entrou só para completar 4 dá o lugar quando chega mais gente */
+  dispensaVaga(chegando) {
+    const d = this.d; if (this.emJogo() || !d.jog.some(j => j.vaga)) return;
+    if (d.jog.filter(j => !j.vaga).length + chegando >= 4) d.jog = d.jog.filter(j => !j.vaga);
+  }
+  /* começa com todos da sala ou só com quem aceitou na fila; os outros assistem */
+  comeca(ids) {
+    const d = this.d; d.jog = d.jog.filter(j => !j.saiu);
+    let q = d.jog.filter(j => !ids || ids.includes(j.id));
+    if (q.filter(j => !j.vaga).length >= 4) { d.jog = d.jog.filter(j => !j.vaga); q = q.filter(j => !j.vaga); }
+    if (q.length < 2) return { erro: 'Convide alguém ou inclua um bot para começar.' };
+    if (q.length === 3) {   // com 3, um bot completa a mesa e os lados ficam 2 contra 2
+      const nv = q.find(j => j.bot), b = this.poeBot(nv ? nv.nivel : 'medio', true); q.push(b);
+      this.sistema(b.nome + ' (bot) completou a mesa como 4º jogador.');
+    }
+    d.fila = null; d.partida++; d.s = Motor.nova(q, { mascarado: !!d.op.mascarado, reforma: !!d.op.reforma }, d.ultVenc);
+    this.lidoHist = 0; this.plano = {}; this.janela = null; return {};
+  }
+  /* ---- fila da nova partida: true joga, false não joga, sem resposta espera ---- */
+  abreFila(r) { this.d.fila = { r: r || {}, fim: Date.now() + FILA, ok: false }; }
+  resposta(j) { return j.bot ? true : this.d.fila.r[j.id]; }
+  cuidaFila(agora) {
+    const d = this.d, f = d.fila, todos = d.jog.every(j => this.resposta(j) !== undefined);
+    if (todos && !f.ok) { f.ok = true; f.antes = f.fim; f.fim = Math.min(f.fim, agora + 1800); return this.muda(); }
+    if (!todos && f.ok) { f.ok = false; f.fim = Math.max(f.antes, agora + 10000); return this.muda(); }
+    if (agora < f.fim) return;
+    const sim = d.jog.filter(j => this.resposta(j) === true), gente = sim.filter(j => !j.bot);
+    if (!gente.length || sim.length < 2) {
+      d.s = null; d.fila = null; this.plano = {};
+      this.sistema(gente.length ? 'Só ' + gente[0].nome + ' quis jogar de novo. A mesa voltou à sala.' : 'Ninguém quis jogar de novo. A mesa voltou à sala.');
+    } else this.comeca(sim.map(j => j.id));
+    this.muda();
   }
   limite() { return this.d.op.modo === 'basico' ? 6 : 10; }
   emJogo() { return !!(this.d.s && this.d.s.fase !== 'fim'); }
@@ -165,7 +244,7 @@ class Anfitriao {
         r.nome = j.nome; r.av = j.av; r.p++;
         if (j.id === s.vencedor) { r.v++; r.seq++; r.max = Math.max(r.max, r.seq); } else r.seq = 0;
       });
-      d.jog = d.jog.filter(j => !j.saiu);
+      d.jog = d.jog.filter(j => !j.saiu); this.abreFila();
     }
     this.muda(); this.botsComentam();
   }
@@ -188,7 +267,8 @@ class Anfitriao {
     const d = this.d;
     return { t: 'estado', v: d.v, cod: d.cod, dono: d.dono, op: d.op, partida: d.partida, rank: d.rank, prox: d.jog.some(j => j.id === d.ultVenc && !j.saiu) ? d.ultVenc : null, chat: d.chat.slice(-30), eu: id,
       jog: d.jog.map(j => ({ id: j.id, nome: j.nome, av: j.av, bot: !!j.bot, nivel: j.nivel, on: this.on(j.id), saiu: !!j.saiu, cam: !!j.cam && this.on(j.id), mic: !!j.mic && this.on(j.id) })),
-      jogo: d.s ? Motor.visao(d.s, id) : null, resta: this.prazo && this.emJogo() ? Math.max(0, this.prazo - Date.now()) : 0 };
+      jogo: d.s ? Motor.visao(d.s, id) : null, resta: this.prazo && this.emJogo() ? Math.max(0, this.prazo - Date.now()) : 0,
+      fila: d.s && d.s.fase === 'fim' && d.fila ? { r: Object.fromEntries(d.jog.map(j => [j.id, this.resposta(j)])), ok: d.fila.ok, resta: Math.max(0, d.fila.fim - Date.now()), total: FILA } : null };
   }
   async mandaEstado(j) { const v = this.estado(j.id); this.responde(j.id, await this.chaveDe(j.pub), v); }
   avisa() { const e = this.estado(this.eu); this.ouvintes.forEach(f => f(e, this.ligados > 0 ? 'ok' : 'sem')); }
@@ -197,7 +277,8 @@ class Anfitriao {
     if (lac > 4000 && this.prazo) this.prazo += lac;     // o aparelho dormiu: ninguém perde tempo por isso
     if (agora - (this.ultMarca || 0) > 2000) { this.ultMarca = agora; this.marca(); }
     const on = this.d.jog.map(j => this.on(j.id)).join(); if (on !== this.ultOn) { this.ultOn = on; return this.muda(); }
-    const s = this.d.s; if (!s || s.fase === 'fim') return;
+    const s = this.d.s; if (!s) return;
+    if (s.fase === 'fim') { if (this.d.fila) { if (lac > 4000) this.d.fila.fim += lac; this.cuidaFila(agora); } return; }
     const esp = Motor.esperando(s);
     for (const id of esp) {
       if (this.plano[id] && agora >= this.plano[id]) {
@@ -254,6 +335,7 @@ class Anfitriao {
   acorda() { this.canal.acorda(); this.muda(); }
   encerra() { clearInterval(this.tm); this.d.jog.forEach(j => { if (j.pub) this.chaveDe(j.pub).then(k => this.responde(j.id, k, { t: 'fim' })); }); guarda.del('cdb-sala-v2'); guarda.del('cdb-host-vivo'); setTimeout(() => this.canal.fecha(), 600); }
 }
+const FILA = 30000;   // tempo para responder se joga de novo
 const erroJ = () => ({ erro: 'Isso só pode ser mudado entre as partidas.' });
 
 /* ======================= CONVIDADO ======================= */
@@ -280,7 +362,8 @@ class Convidado {
     this.hpub = m.p; this.k = k; this.ultHost = Date.now();
     switch (o.t) {
       case 'oi': if (!this.e) this.entra(); break;
-      case 'estado': if (o.v >= this.v || o.partida !== (this.e && this.e.partida)) { this.v = o.v; this.e = o; this.forca = true; this.avisa(); } break;
+      case 'estado': if (o.v >= this.v || o.partida !== (this.e && this.e.partida)) { this.v = o.v; this.e = o; this.forca = true; this.avisa(); if (!this.trouxe) { this.trouxe = true; this.enviar({ t: 'geral', g: Geral.recentes() }); } } break;
+      case 'geral': Geral.junta(o.g); break;
       case 'ack': this.fila = this.fila.filter(x => x.k !== o.k); break;
       case 'sinal': this.aoSinal && this.aoSinal(o.de, o.d); break;
       case 'aviso': this.avisoLocal && this.avisoLocal(o.m); break;
@@ -310,5 +393,5 @@ class Convidado {
   fecha() { clearInterval(this.tm); this.canal.fecha(); }
   async sair() { await this.manda({ t: 'sair' }); try { sessionStorage.removeItem('cdb-lugar-' + this.cod); } catch (e) { } guarda.del('cdb-lugar-' + this.cod); setTimeout(() => this.fecha(), 500); }
 }
-window.Rede = { Anfitriao, Convidado, guarda };
+window.Rede = { Anfitriao, Convidado, Geral, guarda };
 })();

@@ -80,8 +80,8 @@ const regras = () => troca(`
 <section><h3>Básico ou Completo</h3><table><tr><th></th><th>Básico</th><th>Completo</th></tr>
 <tr><td>Jogadores</td><td>2 a 6</td><td>2 a 10</td></tr>
 <tr><td>Aliados</td><td>{rei}, {lampiao}, {vaqueiro}, {poeta} e {rendeira}</td><td>{O:mascarado} entra no lugar d{o:poeta}</td></tr>
-<tr><td>Cordões, cofre e troca de lado</td><td>Não</td><td>Sim</td></tr></table>
-<p class="nota">No Completo, o anfitrião pode desligar {o:mascarado} ou os cordões antes de começar.</p></section>
+<tr><td>Cordões (religião), cofre e troca de lado</td><td>Sim</td><td>Sim</td></tr></table>
+<p class="nota">No Completo, o anfitrião pode desligar {o:mascarado} antes de começar. Com 3 pessoas, um bot entra como 4º jogador, para os lados ficarem 2 contra 2. Se chegar mais gente, ele dá o lugar.</p></section>
 <section><h3>Preparação</h3><ul>
 <li>Cada jogador recebe 2 cartas e 2 moedas. Com apenas 2 jogadores, quem começa recebe 1 moeda.</li>
 <li>O baralho tem 3 cópias de cada aliado até 6 jogadores, 4 cópias com 7 ou 8 e 5 cópias com 9 ou 10.</li>
@@ -103,12 +103,13 @@ const regras = () => troca(`
 <li>As dúvidas vêm antes dos bloqueios. O alvo ainda pode bloquear depois que uma dúvida falha.</li>
 <li>A Ajuda pode ser bloqueada por qualquer um. Emboscada e Roubo, só pelo alvo.</li>
 <li>Bloqueio também pode ser blefe, e também pode ser duvidado. Emboscada bloqueada não devolve as moedas.</li></ul></section>
-<section><h3>Cordões (facções)${SO}</h3><p>A mesa se divide entre Cordão Azul e Cordão Encarnado. O lado de cada um fica visível para todos.</p><ul>
+<section><h3>Cordões (religião)</h3><p>A mesa se divide entre Cordão Azul e Cordão Encarnado. O lado de cada um fica visível para todos.</p><ul>
 <li>Os lados se alternam em volta da mesa no começo.</li>
 <li>Você não pode dar Golpe, Emboscada, Roubo ou Espiar em alguém do seu cordão, nem bloquear a Ajuda dele. Duvidar é sempre permitido.</li>
 <li>Quando todos os que restam estão do mesmo lado, as restrições acabam.</li>
 <li>Virar cordão: 1 moeda para mudar o seu, 2 para mudar o de outro. Essas moedas vão para o cofre.</li>
 <li>Raspar o cofre: leva tudo o que está no cofre. Só pode quem não tem {o:rei}. Se duvidarem e você tiver {o:rei}, perde essa carta.</li></ul></section>
-<section><h3>Placar</h3><p>A sala conta as vitórias de cada jogador, a sequência atual e a maior sequência de vitórias seguidas. Perder uma partida zera a sequência atual, mas o recorde fica.</p></section>`);
+<section><h3>Nova partida</h3><p>No fim, cada pessoa escolhe se joga de novo. O boneco fica verde para quem joga, vermelho para quem não joga e branco para quem ainda não respondeu. São 30 segundos. A partida começa quando todos respondem ou o tempo acaba, e quem não responder fica assistindo.</p></section>
+<section><h3>Placar</h3><p>A sala conta as vitórias de cada jogador, a sequência atual e a maior sequência de vitórias seguidas. Perder uma partida zera a sequência atual, mas o recorde fica.</p><p>O rank geral soma as vitórias de todas as salas, pelo nome de cada pessoa e sem os bots.</p></section>`);
 window.Textos = { esc, pa, oa, moedas, hist, regras, explica, ficha };
 })();
