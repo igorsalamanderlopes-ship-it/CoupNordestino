@@ -102,6 +102,8 @@ const regras = () => troca(`
 <li>Quem perde um aliado escolhe qual das suas cartas revela.</li></ul></section>
 <section><h3>Bloquear</h3><ul>
 <li>As dúvidas vêm antes dos bloqueios. O alvo ainda pode bloquear depois que uma dúvida falha, menos no Roubo em que ele mesmo duvidou.</li>
+<li><b>Carta exposta:</b> se duvidam de você e você prova que tem a carta, para jogar ou para bloquear, ela volta ao baralho, que é embaralhado, e você compra outra. Se ninguém duvida, a carta não é mostrada e continua com você.</li>
+<li><b>Roubo bloqueado com blefe:</b> se duvidam do bloqueio e quem bloqueou não tem a carta, ele perde um aliado e entrega as 2 moedas a quem fez o Roubo. Vale mesmo que seja o último aliado dele.</li>
 <li><b>Roubo:</b> se o alvo duvida e quem jogou tem mesmo a carta, o alvo perde um aliado e também entrega as 2 moedas.</li>
 <li>A Ajuda pode ser bloqueada por qualquer um. Emboscada e Roubo, só pelo alvo.</li>
 <li>Bloqueio também pode ser blefe, e também pode ser duvidado. Emboscada bloqueada não devolve as moedas.</li></ul></section>

@@ -21,7 +21,7 @@ const voz = id => { const j = e.jog.find(x => x.id === id); return j && j.mic ? 
 const moeda = '<img class="moeda" src="moeda.svg" alt="moedas">';
 const perfil = guarda.get('cdb-perfil') || { nome: '', av: Object.keys(AV)[Motor.sorteio(10)] };
 if (!AV[perfil.av]) perfil.av = Object.keys(AV)[Motor.sorteio(10)];
-let sala = null, e = null, st = 'ok', ui = zeraUi(), histAll = [], histPt = -1, vistoN = 0, prazoFim = 0, painel = null, ultJan = null, naoLidas = 0, vistoChat = new Set(), flashFila = [], flashOn = false;
+let sala = null, e = null, st = 'ok', ui = zeraUi(), histAll = [], histPt = -1, vistoN = 0, vistoNova = 0, prazoFim = 0, painel = null, ultJan = null, naoLidas = 0, vistoChat = new Set(), flashFila = [], flashOn = false;
 function zeraUi() { return { ac: null, sel: [], enviado: null, vistas: [] }; }
 /* cartas da própria mão viradas para baixo, para quem joga com telas lado a lado */
 let viradas = guarda.get('cdb-viradas') || [];
@@ -129,7 +129,7 @@ function telaInicio(msg) {
   $('#cod') && $('#cod').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('[data-a=cod]').click(); } });
 }
 function conecta(s) {
-  sala = s; e = null; ui = zeraUi(); histAll = []; histPt = -1; vistoN = 0; cofreAntes = null; vistoChat = new Set(); ultJan = null; naoLidas = 0; painel = null;
+  sala = s; e = null; ui = zeraUi(); histAll = []; histPt = -1; vistoN = 0; vistoNova = 0; cofreAntes = null; vistoChat = new Set(); ultJan = null; naoLidas = 0; painel = null;
   s.avisoLocal = m => { ui.enviado = null; aviso(m); desenha(); };
   s.aoFim = m => { sala = null; history.replaceState(null, '', location.pathname + location.search); $('#janela').close(); telaInicio(m); };
   s.ouvintes.push((n, x) => { if (sala === s) chegou(n, x); }); document.body.className = 'dentro';
@@ -156,7 +156,7 @@ function chegou(n, s) {
   if (n.v !== v0) prazoFim = n.resta ? Date.now() + n.resta : 0;
   if (n.fila && n.v !== v0) filaFim = Date.now() + n.fila.resta;
   const g = n.jogo;
-  if (histPt !== n.partida) { histAll = []; histPt = n.partida; vistoN = g && g.hist.length ? (g.hist.length > 6 ? g.hist[g.hist.length - 1].n : 0) : 0; }
+  if (histPt !== n.partida) { vistoNova = g && g.nova && g.hist.length > 6 ? g.nova.n : 0; histAll = []; histPt = n.partida; vistoN = g && g.hist.length ? (g.hist.length > 6 ? g.hist[g.hist.length - 1].n : 0) : 0; }
   if (g) {
     const ult = histAll.length ? histAll[histAll.length - 1].n : 0;
     const novos = g.hist.filter(h => h.n > ult); histAll.push(...novos);
@@ -172,6 +172,7 @@ function chegou(n, s) {
       if (h.t === 'virou') flash([], Textos.hist(h, g.jog), 'f-' + h.c, NC[h.c]);
       if (h.t === 'perdeu') flash([h.p], Textos.hist(h, g.jog), 'ruim');
     });
+    if (g.nova && g.nova.n > vistoNova) { vistoNova = g.nova.n; if (g.fase !== 'fim') flash([], '', 'nova', cenaNova(g.nova), 3000); }
     if (histAll.length) vistoN = histAll[histAll.length - 1].n;
     if (ultJan !== g.janela + '/' + n.partida) {
       ultJan = g.janela + '/' + n.partida; ui = zeraUi();
@@ -200,6 +201,8 @@ function cenaDuvida(h, r, g, x) {
   const ok = r && r.t === 'provou', fim = r && (ok || r.t === 'blefe'), p = h.p === 'semrei' ? 'rei' : h.p;
   return `<div class="duelo">${pessoa(h.j, g, 'fez')}<strong>Duvidou!</strong>${pessoa(h.a, g)}</div><p><b>${nomeDe(h.j, g)}</b> duvidou de <b>${nomeDe(h.a, g)}</b></p>${fim ? `<div class="prova ${ok ? 'v' : 'f'}">${h.p === 'semrei' && ok ? '' : `<img src="${carta(p)}" alt="">`}<span><b>${ok ? 'Era verdade!' : 'Era blefe!'}</b><br>${Textos.hist(r, g.jog).replace(' Era blefe.', '')}<br><b>${nomeDe(ok ? h.j : h.a, g)}</b> perde um aliado${x && x.t === 'tomou' ? ` e entrega ${Textos.moedas(x.q)}` : ''}.</span></div>` : ''}`;
 }
+/* só na tela do dono: a carta que voltou ao monte e a que ele comprou */
+const cenaNova = x => `<strong>Carta trocada</strong><div class="troca2"><figure><img src="${carta(x.de)}" alt=""><figcaption>Voltou ao monte</figcaption></figure><b aria-hidden="true">&rarr;</b><figure class="entra"><img src="${carta(x.para)}" alt=""><figcaption>${x.de === x.para ? 'Veio a mesma' : 'Sua carta nova'}</figcaption></figure></div><p>Só você vê este aviso.</p>`;
 /* bloqueios e dúvidas da jogada atual, até alguém declarar a próxima */
 function disputas() { const l = []; for (let i = histAll.length - 1; i >= 0 && histAll[i].t !== 'acao' && histAll[i].t !== 'inicio'; i--) if (histAll[i].t === 'bloqueio' || histAll[i].t === 'duvida') l.unshift([histAll[i], histAll[i + 1]]); return l; }
 function feitoHtml(g) {

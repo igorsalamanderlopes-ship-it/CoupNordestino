@@ -159,7 +159,7 @@ function jogar(s, id, m) {
       if (m.t === 'duvidar') { duvida(s, id, p.bloq.j, p.bloq.p, 'bloqueio'); return {}; }
       if (m.t !== 'passar') return erro('Resposta inválida.');
       p.espera = p.espera.filter(x => x !== id);
-      if (!p.espera.length) { reg(s, 'bloqueado', { j: p.bloq.j, ac: p.ac }); fimVez(s); }
+      if (!p.espera.length) segue(s, 'fimBloq');
       return {};
     case 'perde': {
       const c = J(s, id).cartas[m.i];
@@ -228,6 +228,7 @@ function duvida(s, quem, de, papel, onde) {
     provas.forEach(c => { s.monte.push(c.p); c.p = null; });
     embaralha(s.monte);
     provas.forEach(c => { c.p = s.monte.pop(); });
+    if (!sem) avisaNova(s, de, papel, provas[0].p);
     if (sem) delete s.decl[de]; else if (s.decl[de]) delete s.decl[de][papel];
     p.perde = { j: quem, pq: 'duvida', prox: onde === 'acao' ? 'bloqueio' : 'fimBloq' };
     // regra da casa: no Roubo, o alvo que duvida e erra entrega as 2 moedas e ainda perde um aliado, sem poder bloquear
@@ -236,7 +237,8 @@ function duvida(s, quem, de, papel, onde) {
     reg(s, 'blefe', { j: de, p: papel });
     if (s.decl[de]) delete s.decl[de][papel];
     if (onde === 'acao') { J(s, p.ator).moedas += ACOES[p.ac].custo; p.perde = { j: de, pq: 'blefe', prox: 'fim' }; }
-    else p.perde = { j: de, pq: 'blefe', prox: 'resolve' };
+    // bloqueio de Roubo com blefe: as moedas saem na hora, antes da carta, para valer também quando é a última carta dele
+    else { const roubo = p.ac === 'lacada'; if (roubo) toma(s); p.perde = { j: de, pq: 'blefe', prox: roubo ? 'fim' : 'resolve' }; }
     if (sem) p.perde.so = 'rei';
   }
   pedePerda(s);
@@ -260,6 +262,8 @@ function tomba(s, id, i) {
   if (v.length === 1) { s.vencedor = v[0].id; s.pend = null; reg(s, 'venceu', { j: s.vencedor }); fase(s, 'fim'); return; }
   segue(s, q.prox);
 }
+/* aviso particular da carta que saiu e da que entrou */
+function avisaNova(s, id, de, para) { s.novas = s.novas || {}; s.novas[id] = { n: s.nNova = (s.nNova || 0) + 1, de, para }; }
 function segue(s, prox) {
   if (prox === 'bloqueio') {
     // dúvida perdida: quem tinha deixado passar pode reconsiderar e bloquear
@@ -267,7 +271,10 @@ function segue(s, prox) {
     return abreBloqueio(s);
   }
   if (prox === 'resolve') return resolve(s);
-  if (prox === 'fimBloq') reg(s, 'bloqueado', { j: s.pend.bloq.j, ac: s.pend.ac });
+  if (prox === 'fimBloq') {
+    const p = s.pend, b = p.bloq;   // bloqueio aceito não expõe a carta: ela fica com o dono
+    reg(s, 'bloqueado', { j: b.j, ac: p.ac });
+  }
   fimVez(s);
 }
 function toma(s) { const p = s.pend, eu = J(s, p.ator), al = J(s, p.alvo), q = Math.min(2, al.moedas); al.moedas -= q; eu.moedas += q; reg(s, 'tomou', { j: p.ator, a: p.alvo, q }); }
@@ -324,6 +331,7 @@ function visao(s, id) {
     jog: s.jog.map(j => ({ id: j.id, nome: j.nome, av: j.av, bot: j.bot, nivel: j.nivel, moedas: j.moedas, cordao: j.cordao, vivo: vivo(j),
       cartas: j.cartas.map(c => ({ fora: c.fora, p: c.fora || j.id === id || fim ? c.p : null })) }))
   };
+  if (s.novas && s.novas[id]) v.nova = s.novas[id];
   if (p) {
     v.pend = { ator: p.ator, ac: p.ac, alvo: p.alvo, papel: p.papel, bloq: p.bloq || null, perde: p.perde ? { j: p.perde.j, pq: p.perde.pq } : null };
     if (s.fase === 'troca' && p.ator === id) v.opcoes = p.opcoes.slice();
